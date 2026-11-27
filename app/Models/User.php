@@ -7,6 +7,7 @@ namespace App\Models;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
@@ -52,7 +53,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(Transaction::class);
     }
 
-    public function wallet()
+    public function wallet(): HasOne
     {
         return $this->hasOne(Wallet::class);
     }
@@ -62,18 +63,18 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->transaction()->count();
     }
 
-    public function createWallet()
+    public function createWallet(): Wallet
     {
-        if ($this->hasWallet()) {
-            return $this->wallet();
+        if (! $this->hasWallet()) {
+            $this->setRelation('wallet', $this->wallet()->create());
         }
 
-        return $this->wallet()->create();
+        return $this->wallet;
     }
 
-    public function hasWallet()
+    public function hasWallet(): bool
     {
-        return $this->wallet && $this->wallet->id;
+        return $this->wallet !== null;
     }
 
     public function isAdmin()

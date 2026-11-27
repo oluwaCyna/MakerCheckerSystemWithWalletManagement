@@ -6,6 +6,8 @@ use App\Models\Transaction;
 use App\Providers\TransactionUpdated;
 use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\WithoutUrlPagination;
 use Livewire\WithPagination;
@@ -49,22 +51,21 @@ class TransactionHistory extends Component
     /**
      * Confirm the user action for a transaction.
      */
-    public function confirmUserAction()
+    public function confirmUserAction(): void
     {
-        $transaction = Transaction::find($this->id);
+        $validated = Validator::make(
+            ['id' => $this->id, 'action' => $this->action],
+            [
+                'id' => ['required', 'integer', 'min:1'],
+                'action' => ['required', Rule::in(['approve', 'reject'])],
+            ]
+        )->validate();
+
+        $transaction = Transaction::findOrFail($validated['id']);
         $this->authorize('update', $transaction);
 
-        if ($this->action === 'approve') {
-            $transaction->approve();
-            $transaction->save();
-
-            event(new TransactionUpdated('approved', $transaction));
-        } else {
-            $transaction->reject();
-            $transaction->save();
-
-            event(new TransactionUpdated('rejected', $transaction));
-        }
+        $status = $validated['action'] === 'approve' ? 'approved' : 'rejected';
+        event(new TransactionUpdated($status, $transaction));
 
         $this->dispatch('close-transaction-modal');
         $this->dispatch('update-total-frontend');

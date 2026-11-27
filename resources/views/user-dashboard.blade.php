@@ -28,7 +28,6 @@
                                 @else
                                 <form method="POST" action="{{ route('wallet.create') }}">
                                     @csrf
-                                    <input name="id" type="hidden" value="{{ $auth_user->id }}" />
                                     <x-primary-button class="ms-4">
                                         {{ __('Create Wallet') }}
                                     </x-primary-button>

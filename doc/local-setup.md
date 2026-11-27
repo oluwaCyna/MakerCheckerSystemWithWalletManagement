@@ -35,12 +35,13 @@ $ php artisan migrate
 $ php artisan db:seed
 ```
 
+On a fresh database, the seeder creates the administrator account and sends a one-time password setup link to its configured email address. Configure and verify mail delivery before seeding; use the link to choose the administrator password. Existing administrator accounts created by an earlier version should use the password-reset flow rather than a fixed seeded password.
+
+The seeder also creates the dedicated system pool wallet with a zero balance. Fund it through the approved out-of-band operational process before approving maker deposits; deposit approvals fail when the pool cannot cover the amount.
+
 start the server
 ```bash
 $ php artisan serve
 $ npm run dev
 ```
-Admin login details
-- Email: admin@dantown.com
-- Password: password
 

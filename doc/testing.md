@@ -1,11 +1,13 @@
 # Testing
 
-To run the tests, you will need to have the application running. You can do this by running the following process in local-setup.md.
+The PHPUnit configuration uses an in-memory SQLite database, array mail/cache/session drivers, and a synchronous queue. You do not need to start the web server or configure a separate test database to run the suite.
 
-If you have SQLite installed, you just need to run the test command. Otherwise, you have to set up a test database and configure the database values in the phpunit.xml file
+Ensure the testing environment has an application encryption key configured. Do not copy a production key into test configuration.
 
-Run the test with this artisan command to start running the tests
+The feature suite covers atomic approvals, the deposit and service-transaction balance flows, one-time decisions, rejection, and insufficient-funds behavior.
+
+Run the test suite with:
 
 ```bash
-$ php artisan test
+php artisan test
 ```

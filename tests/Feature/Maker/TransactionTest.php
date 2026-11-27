@@ -67,6 +67,64 @@ class TransactionTest extends TestCase
         $history->assertSee(['Transaction History', 'Deposit', 'test transaction', '1,000.00', 'Pending']);
     }
 
+    public function test_maker_cannot_create_a_transaction_with_an_unsupported_type(): void
+    {
+        $maker = User::factory()->maker()->create();
+        $maker->createWallet();
+        $this->actingAs($maker);
+
+        $response = $this->post(route('transaction.create'), [
+            'type' => 'transfer',
+            'amount' => 100,
+            'description' => 'Test transaction',
+        ]);
+
+        $response->assertSessionHasErrors([
+            'type' => 'The selected transaction type is invalid.',
+        ]);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_maker_cannot_create_a_transaction_with_a_non_positive_amount(): void
+    {
+        $maker = User::factory()->maker()->create();
+        $maker->createWallet();
+        $this->actingAs($maker);
+
+        foreach (['0', '-1'] as $amount) {
+            $response = $this->post(route('transaction.create'), [
+                'type' => 'deposit',
+                'amount' => $amount,
+                'description' => 'Test transaction',
+            ]);
+
+            $response->assertSessionHasErrors([
+                'amount' => 'The amount must be greater than zero.',
+            ]);
+        }
+
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_maker_cannot_create_a_transaction_with_amounts_that_exceed_storage_precision(): void
+    {
+        $maker = User::factory()->maker()->create();
+        $maker->createWallet();
+        $this->actingAs($maker);
+
+        foreach (['1.234', '100000000.00'] as $amount) {
+            $response = $this->post(route('transaction.create'), [
+                'type' => 'deposit',
+                'amount' => $amount,
+                'description' => 'Test transaction',
+            ]);
+
+            $response->assertSessionHasErrors('amount');
+        }
+
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
     public function test_only_maker_can_create_transaction(): void
     {
         $checker = User::factory()->checker()->create();

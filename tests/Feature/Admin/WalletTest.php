@@ -20,7 +20,9 @@ class WalletTest extends TestCase
 
     public function test_admin_can_see_system_wallet_balance(): void
     {
-        $wallet = Wallet::find(1);
+        $wallet = Wallet::query()
+            ->where('system_key', Wallet::SYSTEM_POOL_KEY)
+            ->firstOrFail();
 
         $admin = User::factory()->admin()->create();
         $this->actingAs($admin);

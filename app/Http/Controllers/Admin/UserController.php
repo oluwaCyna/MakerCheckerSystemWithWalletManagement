@@ -4,10 +4,10 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Notifications\NewCheckerAccountCreated;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 
 class UserController extends Controller
 {
@@ -28,11 +28,15 @@ class UserController extends Controller
             'name' => $request->name,
             'email' => $request->email,
             'role' => 'checker',
-            'password' => Hash::make('password'),
+            'password' => Str::random(40),
         ]);
 
-        $user->notify(new NewCheckerAccountCreated());
+        $status = Password::sendResetLink(['email' => $user->email]);
 
-        return redirect()->back()->with('success', 'Checker account created successfully');
+        if ($status !== Password::RESET_LINK_SENT) {
+            return redirect()->back()->withErrors(['email' => __($status)]);
+        }
+
+        return redirect()->back()->with('success', 'Checker account created. A password setup link has been sent.');
     }
 }

@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CreateTransactionRequest;
 use App\Models\Transaction;
 use App\Models\TransactionActivity;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 class TransactionController extends Controller
@@ -17,17 +17,13 @@ class TransactionController extends Controller
      * @param  Request  $request  The request containing the transaction details
      * @return RedirectResponse with success or error message based on transaction creation status
      */
-    public function create(Request $request): RedirectResponse
+    public function create(CreateTransactionRequest $request): RedirectResponse
     {
         if (! Auth::user()->hasWallet()) {
             return redirect()->back()->with('error', 'Please, create a wallet first');
         }
 
-        $validated = $request->validate([
-            'type' => 'required|string',
-            'description' => 'required|string',
-            'amount' => 'required|numeric',
-        ]);
+        $validated = $request->validated();
 
         $transaction = Transaction::create([
             'user_id' => auth()->user()->id,

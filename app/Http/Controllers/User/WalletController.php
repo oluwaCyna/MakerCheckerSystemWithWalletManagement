@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\User;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
 use App\Models\Wallet;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,16 +10,16 @@ use Illuminate\Http\Request;
 class WalletController extends Controller
 {
     /**
-     * Create a new wallet for the user based on the provided request.
+     * Create a wallet for the authenticated user.
      *
-     * @param  Request  $request  The request containing the user ID.
+     * @param  Request  $request  The current request.
      * @return RedirectResponse A redirect response indicating the result of the wallet creation.
      */
     public function create(Request $request): RedirectResponse
     {
         $this->authorize('create', Wallet::class);
 
-        User::find($request->id)->createWallet();
+        $request->user()->createWallet();
 
         return redirect()->back()->with('success', 'Wallet created successfully');
     }

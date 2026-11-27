@@ -10,16 +10,19 @@ use Livewire\Component;
 class Balance extends Component
 {
     /**
-     * Retrieves the formatted balance of the system wallet with ID 1.
+     * Retrieves the formatted balance of the system pool wallet.
      *
      * This function is triggered when the 'update-total-frontend' event is fired.
      *
      * @return string The formatted balance of the wallet.
      */
     #[On('update-total-frontend')]
-    public function getTotalBalance()
+    public function getTotalBalance(): string
     {
-        return Wallet::find(1)->formatted_balance;
+        return (string) Wallet::query()
+            ->where('system_key', Wallet::SYSTEM_POOL_KEY)
+            ->firstOrFail()
+            ->formatted_balance;
     }
 
     /**

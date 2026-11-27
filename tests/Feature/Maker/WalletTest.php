@@ -26,7 +26,7 @@ class WalletTest extends TestCase
         $maker = User::factory()->maker()->create();
         $this->actingAs($maker);
 
-        $response = $this->post(route('wallet.create'), ['id' => $maker->id]);
+        $response = $this->post(route('wallet.create'));
 
         $response->assertSessionHasNoErrors();
         $this->assertDatabaseHas('wallets', [
@@ -35,12 +35,25 @@ class WalletTest extends TestCase
         ]);
     }
 
+    public function test_maker_cannot_create_a_wallet_for_another_user(): void
+    {
+        $maker = User::factory()->maker()->create();
+        $otherMaker = User::factory()->maker()->create();
+        $this->actingAs($maker);
+
+        $response = $this->post(route('wallet.create'), ['id' => $otherMaker->id]);
+
+        $response->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('wallets', ['user_id' => $maker->id]);
+        $this->assertDatabaseMissing('wallets', ['user_id' => $otherMaker->id]);
+    }
+
     public function test_maker_with_wallet_can_see_balance_and_not_create_wallet_button(): void
     {
         $maker = User::factory()->maker()->create();
         $this->actingAs($maker);
 
-        $response = $this->post(route('wallet.create'), ['id' => $maker->id]);
+        $response = $this->post(route('wallet.create'));
         $response = $this->get('/dashboard');
 
         $response->assertDontSeeText('Create Wallet');

@@ -4,7 +4,9 @@ namespace Database\Seeders;
 
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
+use RuntimeException;
 
 class AdminSeeder extends Seeder
 {
@@ -13,14 +15,25 @@ class AdminSeeder extends Seeder
      */
     public function run(): void
     {
-        $user = User::create([
-            'name' => 'System Admin',
-            'email' => 'admin@dantown.com',
-            'password' => Hash::make('password'),
-            'role' => 'admin',
-            'email_verified_at' => now(),
-        ]);
+        $user = User::firstOrCreate(
+            ['email' => 'admin@dantown.com'],
+            [
+                'name' => 'System Admin',
+                'password' => Str::random(40),
+                'role' => 'admin',
+                'email_verified_at' => now(),
+            ]
+        );
 
-        $user->wallet()->create();
+        if ($user->wasRecentlyCreated) {
+            $status = Password::sendResetLink(['email' => $user->email]);
+
+            if ($status !== Password::RESET_LINK_SENT) {
+                throw new RuntimeException('Unable to send the administrator password setup link.');
+            }
+        }
+
+        $user->wallet()->firstOrCreate();
+        $this->call(SystemWalletSeeder::class);
     }
 }
