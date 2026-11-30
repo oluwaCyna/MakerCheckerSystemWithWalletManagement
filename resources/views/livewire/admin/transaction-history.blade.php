@@ -113,6 +113,17 @@
                             {{ "Are you sure you want to $action this transaction?" }}
                         </h2>
 
+                        @if ($errors->any())
+                            <div class="mt-4 rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+                                role="alert" aria-live="assertive">
+                                <ul class="flex flex-col gap-1 list-disc pl-5">
+                                    @foreach ($errors->all() as $error)
+                                        <li>{{ $error }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endif
+
                         <div x-data class="mt-6 flex justify-end" wire:loading.class="hidden"
                             wire:target="approve, reject">
                             <x-secondary-button id="close-transaction-modal" x-on:click="$dispatch('close')"

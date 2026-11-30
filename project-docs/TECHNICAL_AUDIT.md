@@ -69,7 +69,7 @@ Findings combine source inspection with local tooling. The currently connected d
 - **Description:** Approval updates user and pool balances and records activity in the same post-update workflow, but the inspected listener does not establish an explicit transaction/locking boundary covering these writes.
 - **Why it matters:** A failure between writes can leave transaction status, balances, and activity inconsistent; concurrent approvals can race.
 - **Recommended solution:** Put the decision and balance mutations behind a single transaction-safe application operation, lock the relevant records, and ensure notifications are only sent after successful commit.
-- **Status:** Resolved in code. The transaction state, wallet balances, and activity are written atomically; notifications are sent after the transaction commits. The actual configured MySQL database has not been used for verification.
+- **Status:** Resolved in code. The transaction state, wallet balances, and activity are written atomically; notifications are sent after the transaction commits. The MySQL schema is migrated, but transaction contention has not been stress-tested there.
 
 ### AUD-08 — Debit processing has no visible sufficient-funds guard
 
@@ -78,7 +78,7 @@ Findings combine source inspection with local tooling. The currently connected d
 - **Description:** Non-deposit transaction types subtract from the user and pool balances. No sufficient-balance check is visible in the inspected listener.
 - **Why it matters:** A user or pool may become negative unless another verified layer prevents it.
 - **Recommended solution:** Define and enforce balance invariants within the same locked transaction as the debit. Add insufficient-funds tests.
-- **Status:** Resolved in code and covered for insufficient pool deposits and insufficient maker service-transaction balances.
+- **Status:** Resolved in code and covered for insufficient pool deposits and insufficient maker service-transaction balances. The resulting validation message is now rendered in the Livewire approval modal.
 
 ### AUD-09 — One-wallet-per-user is not enforced by the schema
 
@@ -98,6 +98,14 @@ Findings combine source inspection with local tooling. The currently connected d
 - **Recommended solution:** Add focused feature tests for valid approval, rejection, duplicate/concurrent decisions, invalid amounts/types, ownership, and balance boundaries.
 - **Status:** Approval/rejection balance effects, sequential duplicate approval, and insufficient-funds paths are covered. Real concurrent database behavior remains untested.
 
+### AUD-12 — Approval failures were not visible, and Alpine initialized twice
+
+- **Priority:** MEDIUM
+- **Affected areas:** `app/Livewire/Admin/TransactionHistory.php`; `resources/views/livewire/admin/transaction-history.blade.php`; `resources/js/app.js`; `resources/views/layouts/app.blade.php`
+- **Description:** A read-only check found one pending deposit and a system-pool balance of `0.00`, so the approval listener correctly rejected the transaction for insufficient pool funds. The Livewire component accumulated the validation error, but its Blade view did not render the error bag. Browser logs also showed duplicate Alpine initialization: the application bundle started Alpine explicitly while Livewire 3 provides its own Alpine runtime.
+- **Why it matters:** The checker could not distinguish a valid business-rule rejection from a broken action, while duplicate Alpine instances could interfere with modal interactions.
+- **Resolution:** Render Livewire errors as an accessible alert in the confirmation modal, clear stale errors when starting/closing an action, and use Livewire's Alpine runtime instead of starting another copy. A feature test asserts the insufficient-funds message is visible.
+
 ### AUD-11 — Setup and test instructions do not fully match the repository
 
 - **Priority:** LOW
@@ -112,8 +120,8 @@ Findings combine source inspection with local tooling. The currently connected d
 - `php artisan test --compact` initially failed because the active test environment had no application encryption key. With an ephemeral `APP_KEY` supplied only to the command process, all **53 tests passed (144 assertions)**.
 - After SEC-01, `tests/Feature/Admin/UserListTest.php` passed (**4 tests, 17 assertions**) and the full suite passed (**54 tests, 153 assertions**) with the same ephemeral test-only key.
 - After SEC-02, the wallet/transaction feature files passed (**11 tests, 37 assertions**) and the full suite passed (**58 tests, 169 assertions**) with the same ephemeral test-only key.
-- After the transaction/pool milestone, the targeted transaction and wallet feature files passed (**16 tests, 75 assertions**); the full PHPUnit suite passed (**63 tests, 207 assertions**) with an ephemeral `APP_KEY` supplied only to the test process.
-- `vendor/bin/pint --dirty` passed. The SQLite schema migration path ran as part of the in-memory PHPUnit migrations. `git diff --check` passed, with CRLF-to-LF warnings for the edited setup/testing guides.
+- After the transaction/pool milestone, the targeted transaction and wallet feature files passed (**16 tests, 75 assertions**); the full PHPUnit suite passed (**63 tests, 210 assertions**) with an ephemeral `APP_KEY` supplied only to the test process.
+- After the approval-error fix, `tests/Feature/Livewire/TransactionHistoryTest.php` passed (**8 tests, 53 assertions**). `vendor/bin/pint --dirty`, `npm run build`, and `git diff --check` passed. The SQLite schema migration path ran as part of the in-memory PHPUnit migrations.
 - On 2026-11-30, `php artisan migrate:fresh --no-interaction` completed against the confirmed disposable local MySQL database. `migrate:status` reports every migration as applied; the `wallets` table has the unique `user_id` and `system_key` indexes and the expected cascading user foreign key.
 - After the user seeded the database, a read-only count confirmed one administrator, two wallets, and exactly one system pool wallet. The configured mail delivery and receipt of the password setup link remain unverified.
 - `npm run build` succeeded. Vite emitted a warning that `caniuse-lite` is outdated.

@@ -25,8 +25,9 @@ class TransactionHistory extends Component
     /**
      * Set transaction action and id for approval.
      */
-    public function approve($id)
+    public function approve(int $id): void
     {
+        $this->resetValidation();
         $this->action = 'approve';
         $this->id = $id;
     }
@@ -34,8 +35,9 @@ class TransactionHistory extends Component
     /**
      * Set transaction action and id for rejection.
      */
-    public function reject($id)
+    public function reject(int $id): void
     {
+        $this->resetValidation();
         $this->action = 'reject';
         $this->id = $id;
     }
@@ -43,9 +45,10 @@ class TransactionHistory extends Component
     /**
      * Reset transaction action and id.
      */
-    public function resetUserAction()
+    public function resetUserAction(): void
     {
         $this->reset('action', 'id');
+        $this->resetValidation();
     }
 
     /**

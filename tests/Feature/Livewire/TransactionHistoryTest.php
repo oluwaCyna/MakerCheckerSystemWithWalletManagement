@@ -203,7 +203,11 @@ class TransactionHistoryTest extends TestCase
             ->set('id', $transaction->id)
             ->set('action', 'approve')
             ->call('confirmUserAction')
-            ->assertHasErrors(['transaction']);
+            ->assertHasErrors(['transaction'])
+            ->assertSee('The system pool has insufficient funds.')
+            ->call('resetUserAction')
+            ->assertHasNoErrors()
+            ->assertDontSee('The system pool has insufficient funds.');
 
         $this->assertSame('pending', $transaction->fresh()->status);
         $this->assertSame(0, $wallet->fresh()->balance);

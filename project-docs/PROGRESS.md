@@ -14,7 +14,7 @@
 - **Upcoming tasks:**
   - [ ] DOC-01 — finish README and deployment/migration guidance; setup and testing guides now describe the pool behavior.
 - **Outstanding issues:**
-  - The database is seeded with one administrator and one system pool wallet. The pool starts at zero and must be funded out of band before deposit approvals can succeed.
+  - The database is seeded with one administrator and one system pool wallet. The pool starts at zero and must be funded out of band before deposit approvals can succeed; the approval modal now displays the insufficient-pool error.
   - Default test execution needs an application key. Tests pass with an ephemeral key supplied only to the test process.
   - Delivery of the administrator password setup link and deployment configuration have not been verified.
   - Any other environment retaining administrator records created by the previous seeder needs password resets before deployment.
@@ -22,4 +22,4 @@
   - Privileged accounts use one-time password-reset/setup links.
   - The system pool is a dedicated wallet identified by a unique `system_key`, with no user owner. It starts at zero and is funded out of band.
   - Deposits debit the pool and credit the maker; other supported transaction types debit the maker and credit the pool. Approval rejects insufficient funds.
-- **Latest update:** 2026-11-30 — `migrate:fresh` succeeded and the database was subsequently seeded. Read-only verification found one admin, two wallets, and one system pool wallet. The full suite previously passed (63 tests, 207 assertions).
+- **Latest update:** 2026-11-30 — `migrate:fresh` succeeded and the database was subsequently seeded. Read-only verification found one admin, two wallets, and one system pool wallet. Approval errors are now displayed in the modal, and the duplicate Alpine initialization was removed. The full suite passes (63 tests, 210 assertions).
