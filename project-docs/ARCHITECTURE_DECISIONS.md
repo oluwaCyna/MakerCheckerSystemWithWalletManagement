@@ -20,10 +20,10 @@
 
 ## ADR-003 — Use a dedicated system pool wallet
 
-- **Status:** Accepted and implemented; application to the configured MySQL database is pending reconciliation.
+- **Status:** Accepted and implemented; schema migration applied to the configured local MySQL database.
 - **Decision:** Identify the system pool with the unique `system_key` value `system-pool`; the pool has a null `user_id` and starts at zero. Enforce one wallet per user and a unique system key. Fund the pool out of band.
 - **Transfer rules:** Deposits debit the system pool and credit the maker. All other supported transaction types debit the maker and credit the pool. Approval fails when the source wallet lacks sufficient funds or the destination would exceed the wallet balance limit.
 - **Why:** A wallet ID is not a stable identity, and the system pool must not be conflated with an administrator's personal wallet.
 - **Trade-offs:** Pool funding and reconciliation require an operational process outside this application. The current schema still has no immutable transaction ledger.
-- **Migration considerations:** A forward migration handles SQLite with a table rebuild and MySQL with explicit schema operations. The isolated test suite validates SQLite migrations; the configured MySQL database has not been modified.
+- **Migration considerations:** A forward migration handles SQLite with a table rebuild and MySQL with explicit schema operations. The test suite validates SQLite, and the fresh MySQL migration succeeded on 2026-11-30. The database has since been seeded with one system pool row; its balance starts at zero and requires out-of-band funding.
 

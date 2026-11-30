@@ -74,7 +74,7 @@ class UserListTest extends TestCase
 
     public function test_admin_seeder_sends_a_setup_link_only_when_creating_the_admin(): void
     {
-        $admin = User::where('email', 'admin@dantown.com')->firstOrFail();
+        $admin = User::where('email', 'admin@example.com')->firstOrFail();
 
         Notification::assertSentTo($admin, ResetPassword::class);
         $this->assertFalse(Hash::check('password', $admin->password));

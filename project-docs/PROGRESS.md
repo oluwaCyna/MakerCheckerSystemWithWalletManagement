@@ -1,27 +1,25 @@
 # Project Progress
 
-- **Current phase:** Core transaction workflow implementation complete; database reconciliation remains pending.
-- **Overall completion:** 5 of 8 plan tasks complete (62.5% by task count; not a production-readiness percentage).
+- **Current phase:** Core transaction workflow and fresh MySQL schema setup complete; documentation remains in progress.
+- **Overall completion:** 7 of 8 plan tasks complete (87.5% by task count; not a production-readiness percentage).
 - **Completed tasks:**
   - [x] AUD-01 — complete the initial discovery and audit package.
   - [x] SEC-01 — replace fixed privileged-account credentials for new checker/admin accounts.
   - [x] SEC-02 — validate transaction inputs and bind wallet creation to the authenticated maker.
   - [x] TX-01 — make transaction decisions atomic and idempotent.
+  - [x] DB-01 — reset the confirmed disposable local database and apply the full migration chain.
+  - [x] DB-02 — add and verify explicit system-pool identity and wallet ownership constraints.
   - [x] TEST-01 — cover approval/rejection, balance direction, duplicate decisions, and insufficient funds.
-- **Implemented; database application pending:**
-  - [!] DB-02 — add explicit system-pool identity and wallet ownership constraints. The migration passes the in-memory SQLite test suite; it has not been applied to the configured MySQL database.
-- **Current task status:** [!] DB-01 — reconcile the configured database schema and pending migrations. No migration or destructive database command has been run.
+- **Current task status:** [ ] DOC-01 — finish README and deployment/migration guidance.
 - **Upcoming tasks:**
-  - [!] DB-01 — verify the target and reconcile migrations in an isolated/disposable database.
-  - [ ] DB-02 — apply and verify the pool/ownership migration after database reconciliation.
   - [ ] DOC-01 — finish README and deployment/migration guidance; setup and testing guides now describe the pool behavior.
 - **Outstanding issues:**
-  - The configured MySQL schema still differs from pending product migrations; database writes were intentionally avoided because the current environment may be shared.
+  - The database is seeded with one administrator and one system pool wallet. The pool starts at zero and must be funded out of band before deposit approvals can succeed.
   - Default test execution needs an application key. Tests pass with an ephemeral key supplied only to the test process.
-  - Email delivery and deployment configuration have not been verified.
-  - Existing administrator records created by the previous seeder are not automatically rotated; trigger a password reset for them before deployment.
+  - Delivery of the administrator password setup link and deployment configuration have not been verified.
+  - Any other environment retaining administrator records created by the previous seeder needs password resets before deployment.
 - **Confirmed decisions:**
   - Privileged accounts use one-time password-reset/setup links.
   - The system pool is a dedicated wallet identified by a unique `system_key`, with no user owner. It starts at zero and is funded out of band.
   - Deposits debit the pool and credit the maker; other supported transaction types debit the maker and credit the pool. Approval rejects insufficient funds.
-- **Latest update:** 2026-11-27 — atomic approvals, explicit pool identity, balance guards, and financial-workflow regression tests were implemented. Pint passed; the full suite passed (63 tests, 207 assertions). No migration was applied to the configured MySQL database.
+- **Latest update:** 2026-11-30 — `migrate:fresh` succeeded and the database was subsequently seeded. Read-only verification found one admin, two wallets, and one system pool wallet. The full suite previously passed (63 tests, 207 assertions).

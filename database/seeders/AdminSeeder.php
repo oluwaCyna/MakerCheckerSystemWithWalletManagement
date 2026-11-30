@@ -16,7 +16,7 @@ class AdminSeeder extends Seeder
     public function run(): void
     {
         $user = User::firstOrCreate(
-            ['email' => 'admin@dantown.com'],
+            ['email' => 'admin@example.com'],
             [
                 'name' => 'System Admin',
                 'password' => Str::random(40),

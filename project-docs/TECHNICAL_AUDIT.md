@@ -15,7 +15,7 @@ Findings combine source inspection with local tooling. The currently connected d
 - **Description:** `php artisan migrate:status` reports the transaction, wallet, and activity migrations as pending. The read-only schema inspection nevertheless finds existing transaction and wallet tables with only a subset of the fields defined by the migrations. The current schema therefore cannot be assumed to match what the application expects.
 - **Why it matters:** Running the pending create-table migrations against a database that already has these tables may fail or require a carefully reviewed reconciliation. The app can also fail when code reads fields or relations absent from the connected schema.
 - **Recommended solution:** Confirm which database this is and whether its data must be retained. Take a verified backup, compare the actual schema to migration intent, then create a reviewed forward-only reconciliation plan and test it on a copy first. Do not run migrations against this database until the target and backup are confirmed.
-- **Status:** Still unresolved. The user confirmed the configured data is disposable, but the current environment may be shared; no migration or destructive command was run against the connected MySQL database.
+- **Status:** Resolved for the confirmed disposable local database on 2026-11-30. `migrate:fresh` dropped and rebuilt it from the migration chain; migration status and the resulting wallet indexes/foreign key were verified. No seeders were run.
 
 ### AUD-02 — Fixed credentials are used for privileged accounts
 
@@ -60,7 +60,7 @@ Findings combine source inspection with local tooling. The currently connected d
 - **Description:** Balance updates and the administration dashboard look up wallet ID `1`. The admin seeder creates an administrator wallet but does not guarantee that it is always ID 1 or establish it as a distinct system wallet.
 - **Why it matters:** The wrong wallet may be treated as the pool, or the lookup may fail after data changes or on a fresh/nonstandard database.
 - **Recommended solution:** Define an explicit, validated system-wallet identity and provision it deterministically. Keep this identity separate from assumptions about user-created wallet ordering.
-- **Status:** Resolved in code with a dedicated `system_key` identity, idempotent zero-balance seeding, and a dashboard lookup by key. The migration has not been applied to the configured MySQL database.
+- **Status:** Resolved in code and schema with a dedicated `system_key` identity, idempotent zero-balance seeding, and a dashboard lookup by key. The migration is applied, and read-only verification confirmed one system pool row; out-of-band funding remains necessary.
 
 ### AUD-07 — Financial side effects are not demonstrated to be atomic
 
@@ -87,7 +87,7 @@ Findings combine source inspection with local tooling. The currently connected d
 - **Description:** The wallet migration has a user foreign key but no unique constraint on `user_id`.
 - **Why it matters:** Concurrent or repeated creation may produce multiple wallets for one user if application-level checks are bypassed or race.
 - **Recommended solution:** Confirm the intended cardinality, clean up duplicates if any, then add a unique constraint through a reviewed migration.
-- **Status:** A forward migration now checks for duplicate owners and adds unique wallet-owner and system-key constraints. Its SQLite path is exercised by the test suite; it has not been applied to MySQL.
+- **Status:** The migration checks for duplicate owners and adds unique wallet-owner and system-key constraints. The fresh MySQL migration succeeded, and both unique indexes were verified.
 
 ### AUD-10 — Important business outcomes are under-tested
 
@@ -114,11 +114,13 @@ Findings combine source inspection with local tooling. The currently connected d
 - After SEC-02, the wallet/transaction feature files passed (**11 tests, 37 assertions**) and the full suite passed (**58 tests, 169 assertions**) with the same ephemeral test-only key.
 - After the transaction/pool milestone, the targeted transaction and wallet feature files passed (**16 tests, 75 assertions**); the full PHPUnit suite passed (**63 tests, 207 assertions**) with an ephemeral `APP_KEY` supplied only to the test process.
 - `vendor/bin/pint --dirty` passed. The SQLite schema migration path ran as part of the in-memory PHPUnit migrations. `git diff --check` passed, with CRLF-to-LF warnings for the edited setup/testing guides.
+- On 2026-11-30, `php artisan migrate:fresh --no-interaction` completed against the confirmed disposable local MySQL database. `migrate:status` reports every migration as applied; the `wallets` table has the unique `user_id` and `system_key` indexes and the expected cascading user foreign key.
+- After the user seeded the database, a read-only count confirmed one administrator, two wallets, and exactly one system pool wallet. The configured mail delivery and receipt of the password setup link remain unverified.
 - `npm run build` succeeded. Vite emitted a warning that `caniuse-lite` is outdated.
 - `php artisan migrate:status --no-interaction` showed the three product migrations as pending. No migration was executed.
 - The connected database schema and application routes were read without modifying data.
 
 ## Assessment limitations
 
-This is an implementation audit, not a penetration test or production-readiness certification. Deployment status and actual mail delivery were not verified. The local `.env` and `.env.testing` contents were not inspected. MySQL migration execution and concurrent locking behavior remain unverified; no database migration or reset was run because the current environment may be shared.
+This is an implementation audit, not a penetration test or production-readiness certification. Deployment status and actual mail delivery were not verified. The local `.env` and `.env.testing` contents were not inspected. Concurrent MySQL locking behavior remains untested. The database was reset only after the user confirmed it was disposable; never repeat that operation against persistent/shared data.
 
