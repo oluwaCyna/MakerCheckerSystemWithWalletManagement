@@ -35,7 +35,8 @@ class TransactionTest extends TestCase
         $wallet = $this->post(route('wallet.create'), ['id' => $maker->id]);
         $transaction = $this->post(route('transaction.create', [
             'user_id' => $maker->id,
-            'type' => 'deposit',
+            'type' => 'wallet_credit',
+            'reference' => 'INTERNAL-123',
             'amount' => 1000,
             'description' => 'Test transaction',
         ]));
@@ -45,6 +46,6 @@ class TransactionTest extends TestCase
 
         $response = $this->get(route('admin.dashboard'));
 
-        $response->assertSee(['Transaction History', 'approve', 'reject', 'Deposit', 'test transaction', '1,000.00']);
+        $response->assertSee(['Transaction History', 'approve', 'reject', 'Wallet credit', 'test transaction', '1,000.00']);
     }
 }

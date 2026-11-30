@@ -37,7 +37,11 @@ $ php artisan db:seed
 
 On a fresh database, the seeder creates the administrator account and sends a one-time password setup link to its configured email address. Configure and verify mail delivery before seeding; use the link to choose the administrator password. Existing administrator accounts created by an earlier version should use the password-reset flow rather than a fixed seeded password.
 
-The seeder also creates the dedicated system pool wallet with a zero balance. Fund it through the approved out-of-band operational process before approving maker deposits; deposit approvals fail when the pool cannot cover the amount.
+The seeder also creates the dedicated system pool wallet with a zero balance. After funds are received outside the application, a checker records a funding request with the external reference and evidence or notes. An administrator independently verifies and approves it to increase the pool balance. This application neither transfers money nor verifies receipt automatically.
+
+Makers request wallet credits (pool to maker) or wallet debits (maker to pool) with an internal reference and reason. A different checker or administrator reviews each request. Approval fails if the source balance is insufficient. Legacy consumer requests cannot be approved and can be rejected.
+
+For an existing installation, back up and review the target database before running the new incremental migrations with `php artisan migrate`. Do not use `migrate:fresh` unless deletion of all existing data is explicitly intended.
 
 start the server
 ```bash

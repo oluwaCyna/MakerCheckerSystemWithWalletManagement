@@ -39,9 +39,8 @@ class TransactionRejected extends Notification
 
         return (new MailMessage)
             ->greeting('Hello!')
-            ->line("Your {$this->transaction->type} transaction of NGN {$amount} has been rejected!")
-            ->action('Check account', route('user.dashboard'))
-            ->line('Thank you for using our application!');
+            ->line("Your {$this->transaction->type_label} request of NGN {$amount} has been rejected.")
+            ->action('View dashboard', route('user.dashboard'));
     }
 
     /**

@@ -65,6 +65,8 @@
                     <livewire:admin.user-list />
                 @endif
 
+                <livewire:admin.pool-funding />
+
                 <livewire:admin.transaction-history />
 
                 <livewire:admin.transaction-activity />

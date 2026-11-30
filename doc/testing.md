@@ -4,7 +4,7 @@ The PHPUnit configuration uses an in-memory SQLite database, array mail/cache/se
 
 Ensure the testing environment has an application encryption key configured. Do not copy a production key into test configuration.
 
-The feature suite covers atomic approvals, the deposit and service-transaction balance flows, one-time decisions, rejection, and insufficient-funds behavior.
+The feature suite covers wallet credit/debit approvals, pool-funding roles and decisions, movement records, replay protection, validation, insufficient funds, and SQLite migration preservation. SQLite tests do not establish MySQL concurrency behavior or verify external payments.
 
 Run the test suite with:
 

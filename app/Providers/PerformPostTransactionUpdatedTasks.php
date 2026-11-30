@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Transaction;
 use App\Models\TransactionActivity;
 use App\Models\Wallet;
+use App\Models\WalletMovement;
 use App\Notifications\TransactionApproved;
 use App\Notifications\TransactionRejected;
 use Illuminate\Support\Facades\DB;
@@ -32,10 +33,12 @@ class PerformPostTransactionUpdatedTasks
             }
 
             if ($event->status === 'approved') {
-                $this->applyApprovedBalances($transaction);
+                $this->applyApprovedBalances($transaction, $event->actor->id);
             }
 
             $transaction->status = $event->status;
+            $transaction->decided_by = $event->actor->id;
+            $transaction->decided_at = now();
             $transaction->save();
 
             $amount = number_format((float) $transaction->amount, 2);
@@ -43,31 +46,48 @@ class PerformPostTransactionUpdatedTasks
 
             TransactionActivity::create([
                 'transaction_id' => $transaction->id,
-                'activity' => "$name $transaction->type transaction of NGN $amount was {$event->status}",
+                'activity' => "$name {$transaction->type_label} request of NGN $amount was {$event->status}",
             ]);
 
             return $transaction;
         }, 3);
 
-        if ($event->status === 'approved') {
-            $transaction->user->notify(new TransactionApproved($transaction));
-        } else {
-            $transaction->user->notify(new TransactionRejected($transaction));
+        try {
+            if ($event->status === 'approved') {
+                $transaction->user->notify(new TransactionApproved($transaction));
+            } else {
+                $transaction->user->notify(new TransactionRejected($transaction));
+            }
+        } catch (\Throwable $exception) {
+            report($exception);
+            session()->flash('transaction_notification_error', 'The decision was saved, but the notification could not be sent.');
         }
     }
 
-    private function applyApprovedBalances(Transaction $transaction): void
+    private function applyApprovedBalances(Transaction $transaction, int $actorId): void
     {
+        if (! in_array($transaction->type, ['wallet_credit', 'wallet_debit'], true)) {
+            throw ValidationException::withMessages([
+                'transaction' => 'Legacy requests cannot be approved. Create a new wallet adjustment request.',
+            ]);
+        }
+
         $userWallet = Wallet::query()
             ->where('user_id', $transaction->user_id)
             ->lockForUpdate()
-            ->firstOrFail();
+            ->first();
         $systemWallet = Wallet::query()
             ->where('system_key', Wallet::SYSTEM_POOL_KEY)
             ->lockForUpdate()
-            ->firstOrFail();
+            ->first();
 
-        if ($transaction->type === 'deposit') {
+        if (! $userWallet || ! $systemWallet) {
+            throw ValidationException::withMessages([
+                'transaction' => 'A required wallet is missing. Contact an administrator.',
+            ]);
+        }
+
+        if ($transaction->type === 'wallet_credit') {
             if (! $systemWallet->hasSufficientBalance($transaction->amount)) {
                 throw ValidationException::withMessages([
                     'transaction' => 'The system pool has insufficient funds.',
@@ -101,5 +121,19 @@ class PerformPostTransactionUpdatedTasks
 
         $userWallet->save();
         $systemWallet->save();
+
+        foreach ([
+            [$userWallet, $transaction->type === 'wallet_credit' ? 'credit' : 'debit'],
+            [$systemWallet, $transaction->type === 'wallet_credit' ? 'debit' : 'credit'],
+        ] as [$wallet, $direction]) {
+            WalletMovement::create([
+                'wallet_id' => $wallet->id,
+                'transaction_id' => $transaction->id,
+                'recorded_by' => $actorId,
+                'direction' => $direction,
+                'amount' => $transaction->amount,
+                'balance_after' => $wallet->balance,
+            ]);
+        }
     }
 }

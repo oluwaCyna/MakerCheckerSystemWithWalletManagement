@@ -1,4 +1,7 @@
 <div>
+    @if (session('transaction_notification_error'))
+        <p class="mt-4 text-sm text-red-700" role="alert">{{ session('transaction_notification_error') }}</p>
+    @endif
     <div class="flex justify-between items-center my-6">
         <h2 class="font-semibold text-xl text-gray-800 leading-tight">
             {{ __('Transaction History') }}
@@ -59,10 +62,13 @@
                                             </div>
                                         </td>
                                         <td class="px-6 py-4 whitespace-nowrap">
-                                            <div class="text-sm text-gray-900">{{ ucfirst($item->type) }}
+                                            <div class="text-sm text-gray-900">{{ $item->type_label }}
                                             </div>
                                             <div class="text-sm text-gray-500">{{ strtolower($item->description) }}
                                             </div>
+                                            @if ($item->reference)
+                                                <div class="text-sm text-gray-500">Reference: {{ $item->reference }}</div>
+                                            @endif
                                         </td>
                                         <td class="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">
                                             {{ $item->formatted_amount }}</td>
@@ -80,10 +86,12 @@
                                         </td>
                                         <td class="px-6 py-4 text-sm font-semibold whitespace-nowrap">
                                             @if ($item->isPending())
+                                                @if (in_array($item->type, ['wallet_credit', 'wallet_debit'], true))
                                                 <button class="text-green-900"
                                                     x-on:click.prevent="$dispatch('open-modal', 'confirm-user-action')"
                                                     wire:click="approve({{ $item->id }})">Approve</button>
                                                 |
+                                                @endif
                                                 <button class="text-red-900" x-data=""
                                                     x-on:click.prevent="$dispatch('open-modal', 'confirm-user-action')"
                                                     wire:click="reject({{ $item->id }})">Reject</button>

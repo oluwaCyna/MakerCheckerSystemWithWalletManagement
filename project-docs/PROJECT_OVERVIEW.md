@@ -4,7 +4,7 @@
 
 MakerCheckerSystem is a small internal approval application for wallet-backed transactions. Makers create a transaction request, and a checker or administrator can approve or reject it. Approval updates wallet balances and transaction activity; the application also sends email notifications for transaction decisions.
 
-The original project brief describes deposits and service-related transactions such as data, airtime, electricity, and water. This is a technical-test implementation, not a complete payment processor or accounting platform.
+The workflow is for internal wallet adjustments, not consumer deposits or service purchases. This is a technical-test implementation, not a payment processor or complete accounting platform.
 
 ## Intended audience and real-world use
 
@@ -15,10 +15,12 @@ For real financial use, the application would first need reliable account provis
 ## Current functionality
 
 - Public registration creates maker accounts; Breeze supplies the authentication and profile flows.
-- Makers can create a wallet and submit pending transactions from a dashboard.
+- Makers can create a wallet and submit wallet credit or debit requests, including an internal reference and reason.
 - Makers can view their own paginated transaction history.
 - Checker and administrator accounts share an administration dashboard and can review transaction activity.
 - Administrators can create checker accounts.
+- Checkers record funding already received externally; administrators independently review it. The application does not transfer or verify external funds.
+- Approved adjustments record two wallet movements; approved pool funding records a pool credit.
 - Approval/rejection activity is recorded, and decision emails are sent by application notifications.
 - The application has a small `/api/user` endpoint; the main product workflows are server-rendered web pages and Livewire components.
 
@@ -42,13 +44,11 @@ Versions above were reported by the local Laravel application tooling during thi
 
 ## Current limitations
 
-- The connected database's reported schema does not match the outstanding application migrations: transaction, wallet, and transaction-activity migrations are pending, while transaction and wallet tables already exist in the inspected database.
+- The new adjustment and pool-funding migrations have not been applied to the connected database or verified on MySQL.
 - Newly provisioned privileged accounts receive a password setup link; administrator records created by the old seeder must still be reset before deployment.
-- Approval side effects lack a server-side pending-state/idempotency guard and an explicit all-or-nothing balance update boundary.
-- A magic wallet ID is used as the system pool; the code does not establish that this wallet is always present and correctly identified.
-- Debit processing has no verified sufficient-funds guard, and the schema does not enforce one wallet per user.
-- Tests cover authentication and role/dashboard behavior, but the inspected transaction tests do not adequately verify the approval/rejection balance effects and replay edge cases.
-- Setup/testing documentation is incomplete or inconsistent with the repository's PHPUnit configuration.
+- Wallet movements are not an immutable, complete double-entry accounting ledger. Existing transactions do not gain historical movements.
+- External receipt verification, reconciliation, monitoring, notification delivery, and concurrent MySQL behavior require operational validation.
+- The README and deployment guidance still need a documentation pass.
 
 ## Potential
 

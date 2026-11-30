@@ -15,7 +15,8 @@ class CreateTransactionRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'type' => ['required', Rule::in(['deposit', 'data', 'airtime', 'electricity', 'water'])],
+            'type' => ['required', Rule::in(['wallet_credit', 'wallet_debit'])],
+            'reference' => ['required', 'string', 'max:100'],
             'description' => ['required', 'string'],
             'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2', 'max:99999999.99'],
         ];

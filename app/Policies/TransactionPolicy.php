@@ -36,7 +36,7 @@ class TransactionPolicy
      */
     public function update(User $user, Transaction $transaction): bool
     {
-        return $user->isChecker();
+        return $user->isChecker() && $user->id !== $transaction->user_id;
     }
 
     /**

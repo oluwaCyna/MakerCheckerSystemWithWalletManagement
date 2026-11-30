@@ -39,7 +39,7 @@
                 </div>
 
                 <h2 class="font-semibold text-xl text-gray-800 leading-tight py-3">
-                    {{ __('Create Transaction') }}
+                    {{ __('Request Wallet Adjustment') }}
                 </h2>
 
                 <div class="">
@@ -51,11 +51,8 @@
                             <x-input-label for="type" :value="__('Type')" />
                             <x-select-input id="type" class="block mt-1 w-full" type="text" name="type"
                                 :options="[
-                                    'deposit' => 'Deposit',
-                                    'data' => 'Data',
-                                    'airtime' => 'Airtime',
-                                    'electricity' => 'Electricity',
-                                    'water' => 'Water',
+                                    'wallet_credit' => 'Wallet credit (pool to your wallet)',
+                                    'wallet_debit' => 'Wallet debit (your wallet to pool)',
                                 ]" :value="old('type')" required autofocus />
                             <x-input-error :messages="$errors->get('type')" class="mt-2" />
                         </div>
@@ -64,8 +61,15 @@
                         <div class="mt-4">
                             <x-input-label for="amount" :value="__('Amount')" />
                             <x-text-input id="amount" class="block mt-1 w-full" type="number" name="amount"
-                                :value="old('amount')" required />
+                                :value="old('amount')" step="0.01" min="0.01" required />
                             <x-input-error :messages="$errors->get('amount')" class="mt-2" />
+                        </div>
+
+                        <div class="mt-4">
+                            <x-input-label for="reference" :value="__('Internal reference')" />
+                            <x-text-input id="reference" class="block mt-1 w-full" type="text" name="reference"
+                                :value="old('reference')" maxlength="100" required />
+                            <x-input-error :messages="$errors->get('reference')" class="mt-2" />
                         </div>
 
                         <!-- Description -->
@@ -73,7 +77,7 @@
                             <x-input-label for="description" :value="__('Description')" />
 
                             <x-text-input id="description" class="block mt-1 w-full" type="text" name="description"
-                                required />
+                                :value="old('description')" required />
 
                             <x-input-error :messages="$errors->get('description')" class="mt-2" />
                         </div>
@@ -81,7 +85,7 @@
                         <div class="flex items-center justify-end mt-4">
 
                             <x-primary-button class="ms-4">
-                                {{ __('Create Transaction') }}
+                                {{ __('Submit Request') }}
                             </x-primary-button>
                         </div>
                     </form>

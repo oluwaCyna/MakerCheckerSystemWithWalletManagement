@@ -28,6 +28,7 @@ class TransactionController extends Controller
         $transaction = Transaction::create([
             'user_id' => auth()->user()->id,
             'type' => $validated['type'],
+            'reference' => $validated['reference'],
             'description' => $validated['description'],
             'amount' => $validated['amount'],
         ]);
@@ -37,9 +38,9 @@ class TransactionController extends Controller
 
         TransactionActivity::create([
             'transaction_id' => $transaction->id,
-            'activity' => "$name initiated a $transaction->type transaction of NGN $amount",
+            'activity' => "$name initiated a {$transaction->type_label} request of NGN $amount",
         ]);
 
-        return redirect()->back()->with('success', 'Transaction created successfully');
+        return redirect()->back()->with('success', 'Wallet adjustment request submitted for review.');
     }
 }

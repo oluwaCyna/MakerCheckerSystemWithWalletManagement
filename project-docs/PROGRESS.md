@@ -1,7 +1,7 @@
 # Project Progress
 
-- **Current phase:** Core transaction workflow and fresh MySQL schema setup complete; documentation remains in progress.
-- **Overall completion:** 7 of 8 plan tasks complete (87.5% by task count; not a production-readiness percentage).
+- **Current phase:** Internal wallet adjustments and approved pool funding implemented; database rollout and broader operational verification remain.
+- **Overall completion:** The original core tasks are complete; the new workflow still requires MySQL migration verification and rollout. This is not a production-readiness assessment.
 - **Completed tasks:**
   - [x] AUD-01 — complete the initial discovery and audit package.
   - [x] SEC-01 — replace fixed privileged-account credentials for new checker/admin accounts.
@@ -14,12 +14,13 @@
 - **Upcoming tasks:**
   - [ ] DOC-01 — finish README and deployment/migration guidance; setup and testing guides now describe the pool behavior.
 - **Outstanding issues:**
-  - The database is seeded with one administrator and one system pool wallet. The pool starts at zero and must be funded out of band before deposit approvals can succeed; the approval modal now displays the insufficient-pool error.
+  - The new migrations have not been applied to the connected database or verified on MySQL. The existing pending legacy deposit cannot be approved by the new workflow.
+  - External funding must be received and verified outside the application. Movement records are not a complete immutable accounting ledger; reconciliation and concurrent MySQL behavior remain unverified.
   - Default test execution needs an application key. Tests pass with an ephemeral key supplied only to the test process.
   - Delivery of the administrator password setup link and deployment configuration have not been verified.
   - Any other environment retaining administrator records created by the previous seeder needs password resets before deployment.
 - **Confirmed decisions:**
   - Privileged accounts use one-time password-reset/setup links.
-  - The system pool is a dedicated wallet identified by a unique `system_key`, with no user owner. It starts at zero and is funded out of band.
-  - Deposits debit the pool and credit the maker; other supported transaction types debit the maker and credit the pool. Approval rejects insufficient funds.
-- **Latest update:** 2026-11-30 — `migrate:fresh` succeeded and the database was subsequently seeded. Read-only verification found one admin, two wallets, and one system pool wallet. Approval errors are now displayed in the modal, and the duplicate Alpine initialization was removed. The full suite passes (63 tests, 210 assertions).
+  - The system pool is a dedicated wallet identified by a unique `system_key`, with no user owner. It starts at zero.
+  - Makers request their own wallet credits or debits; a different checker/admin approves or rejects. Checkers record external pool funding; administrators independently review it.
+- **Latest update:** Internal wallet adjustments, independently reviewed pool funding, and wallet movement records are implemented. The full isolated SQLite suite passes (74 tests, 285 assertions); the frontend build passed. No new migrations have been run against the connected database.

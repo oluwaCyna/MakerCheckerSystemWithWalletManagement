@@ -29,6 +29,6 @@ class DashboardTest extends TestCase
         $this->actingAs($maker);
         $response = $this->get('/dashboard');
 
-        $response->assertSee(['Total Transactions', 'Balance', 'Create Transaction', 'Transaction History']);
+        $response->assertSee(['Total Transactions', 'Balance', 'Request Wallet Adjustment', 'Transaction History']);
     }
 }

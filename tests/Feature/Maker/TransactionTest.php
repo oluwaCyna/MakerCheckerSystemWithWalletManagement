@@ -17,7 +17,7 @@ class TransactionTest extends TestCase
 
         $response = $this->get('/dashboard');
 
-        $response->assertSee(['Create Transaction', 'Type', 'Amount', 'Description']);
+        $response->assertSee(['Request Wallet Adjustment', 'Type', 'Amount', 'Description']);
     }
 
     public function test_maker_without_wallet_can_not_create_transaction(): void
@@ -27,16 +27,18 @@ class TransactionTest extends TestCase
 
         $response = $this->post(route('transaction.create', [
             'user_id' => $maker->id,
-            'type' => 'deposit',
+            'type' => 'wallet_credit',
             'amount' => 1000,
             'description' => 'Test transaction',
+            'reference' => 'INTERNAL-123',
         ]));
 
         $this->assertDatabaseMissing('transactions', [
             'user_id' => $maker->id,
-            'type' => 'deposit',
+            'type' => 'wallet_credit',
             'amount' => 1000,
             'description' => 'Test transaction',
+            'reference' => 'INTERNAL-123',
             'status' => 'pending',
         ]);
     }
@@ -49,22 +51,24 @@ class TransactionTest extends TestCase
         $wallet = $this->post(route('wallet.create'), ['id' => $maker->id]);
         $response = $this->post(route('transaction.create', [
             'user_id' => $maker->id,
-            'type' => 'deposit',
+            'type' => 'wallet_credit',
             'amount' => 1000,
             'description' => 'Test transaction',
+            'reference' => 'INTERNAL-123',
         ]));
 
         $response->assertSessionHasNoErrors();
         $this->assertDatabaseHas('transactions', [
             'user_id' => $maker->id,
-            'type' => 'deposit',
+            'type' => 'wallet_credit',
             'amount' => 1000,
             'description' => 'Test transaction',
+            'reference' => 'INTERNAL-123',
             'status' => 'pending',
         ]);
 
         $history = $this->get('/dashboard');
-        $history->assertSee(['Transaction History', 'Deposit', 'test transaction', '1,000.00', 'Pending']);
+        $history->assertSee(['Transaction History', 'Wallet credit', 'test transaction', '1,000.00', 'Pending']);
     }
 
     public function test_maker_cannot_create_a_transaction_with_an_unsupported_type(): void
@@ -77,11 +81,25 @@ class TransactionTest extends TestCase
             'type' => 'transfer',
             'amount' => 100,
             'description' => 'Test transaction',
+            'reference' => 'INTERNAL-123',
         ]);
 
         $response->assertSessionHasErrors([
             'type' => 'The selected transaction type is invalid.',
         ]);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_request_requires_a_reference_and_rejects_legacy_types(): void
+    {
+        $maker = User::factory()->maker()->create();
+        $maker->createWallet();
+        $this->actingAs($maker);
+
+        $this->post(route('transaction.create'), [
+            'type' => 'deposit', 'amount' => '1.00', 'description' => 'Adjustment',
+        ])->assertSessionHasErrors(['type', 'reference']);
+
         $this->assertDatabaseCount('transactions', 0);
     }
 
@@ -93,9 +111,10 @@ class TransactionTest extends TestCase
 
         foreach (['0', '-1'] as $amount) {
             $response = $this->post(route('transaction.create'), [
-                'type' => 'deposit',
+                'type' => 'wallet_credit',
                 'amount' => $amount,
                 'description' => 'Test transaction',
+                'reference' => 'INTERNAL-123',
             ]);
 
             $response->assertSessionHasErrors([
@@ -114,9 +133,10 @@ class TransactionTest extends TestCase
 
         foreach (['1.234', '100000000.00'] as $amount) {
             $response = $this->post(route('transaction.create'), [
-                'type' => 'deposit',
+                'type' => 'wallet_credit',
                 'amount' => $amount,
                 'description' => 'Test transaction',
+                'reference' => 'INTERNAL-123',
             ]);
 
             $response->assertSessionHasErrors('amount');
@@ -133,16 +153,18 @@ class TransactionTest extends TestCase
         $wallet = $this->post(route('wallet.create'), ['id' => $checker->id]);
         $response = $this->post(route('transaction.create', [
             'user_id' => $checker->id,
-            'type' => 'deposit',
+            'type' => 'wallet_credit',
             'amount' => 1000,
             'description' => 'Test transaction',
+            'reference' => 'INTERNAL-123',
         ]));
 
         $this->assertDatabaseMissing('transactions', [
             'user_id' => $checker->id,
-            'type' => 'deposit',
+            'type' => 'wallet_credit',
             'amount' => 1000,
             'description' => 'Test transaction',
+            'reference' => 'INTERNAL-123',
             'status' => 'pending',
         ]);
     }

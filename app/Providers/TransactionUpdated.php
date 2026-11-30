@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\Transaction;
+use App\Models\User;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Foundation\Events\Dispatchable;
@@ -11,18 +13,11 @@ class TransactionUpdated
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
-    public $status;
-
-    public $transaction;
-
-    /**
-     * Create a new event instance.
-     */
-    public function __construct($status, $transaction)
-    {
-        $this->status = $status;
-        $this->transaction = $transaction;
-    }
+    public function __construct(
+        public string $status,
+        public Transaction $transaction,
+        public User $actor,
+    ) {}
 
     /**
      * Get the channels the event should broadcast on.

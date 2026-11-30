@@ -4,6 +4,8 @@
 
 This initial audit covered repository documentation, application routes and primary workflows, database migrations/schema, seeders, tests, and build/test configuration. Vendor code, generated assets, and secret values in local environment files were excluded.
 
+The findings below retain the original audit context. Subsequent wallet-adjustment and pool-funding changes are summarized in the progress and architecture decision records; the newest migrations have not yet been applied to the connected MySQL database.
+
 Findings combine source inspection with local tooling. The currently connected database was inspected read-only; its environment and production status are unknown. No migrations or database writes were run.
 
 ## Findings

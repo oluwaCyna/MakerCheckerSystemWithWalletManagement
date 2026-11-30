@@ -14,11 +14,21 @@ class Transaction extends Model
     protected $fillable = [
         'user_id',
         'type',
+        'reference',
         'description',
         'amount',
     ];
 
-    protected $guarded = ['status'];
+    protected $guarded = ['status', 'decided_by', 'decided_at'];
+
+    public function getTypeLabelAttribute(): string
+    {
+        return match ($this->type) {
+            'wallet_credit' => 'Wallet credit',
+            'wallet_debit' => 'Wallet debit',
+            default => 'Legacy request',
+        };
+    }
 
     public function user()
     {

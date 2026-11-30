@@ -7,6 +7,7 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Models\Wallet;
 use Database\Seeders\SystemWalletSeeder;
+use Illuminate\Contracts\Notifications\Dispatcher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -31,7 +32,7 @@ class TransactionHistoryTest extends TestCase
         $wallet = Wallet::create(['user_id' => $maker->id]);
         $transaction = Transaction::create([
             'user_id' => $maker->id,
-            'type' => 'deposit',
+            'type' => 'wallet_credit',
             'amount' => 2000,
             'description' => 'Test transaction',
         ]);
@@ -61,7 +62,7 @@ class TransactionHistoryTest extends TestCase
 
         $transaction = Transaction::create([
             'user_id' => $maker->id,
-            'type' => 'deposit',
+            'type' => 'wallet_credit',
             'amount' => 2000,
             'description' => 'Test transaction',
         ]);
@@ -72,17 +73,21 @@ class TransactionHistoryTest extends TestCase
             ->set('action', 'approve')
             ->call('confirmUserAction')
             ->assertHasNoErrors()
-            ->assertSee(ucfirst($transaction->type))
+            ->assertSee($transaction->type_label)
             ->assertSee(strtolower($transaction->description))
             ->assertSee(number_format($transaction->amount))
             ->assertSee(ucfirst('approved'));
 
         $this->assertSame(2000, $wallet->fresh()->balance);
         $this->assertSame(8000, $systemWallet->fresh()->balance);
+        $this->assertSame($checker->id, $transaction->fresh()->decided_by);
+        $this->assertNotNull($transaction->fresh()->decided_at);
+        $this->assertDatabaseHas('wallet_movements', ['wallet_id' => $wallet->id, 'transaction_id' => $transaction->id, 'direction' => 'credit', 'amount' => 2000, 'balance_after' => 2000, 'recorded_by' => $checker->id]);
+        $this->assertDatabaseHas('wallet_movements', ['wallet_id' => $systemWallet->id, 'transaction_id' => $transaction->id, 'direction' => 'debit', 'amount' => 2000, 'balance_after' => 8000, 'recorded_by' => $checker->id]);
 
         $rejectedTransaction = Transaction::create([
             'user_id' => $maker->id,
-            'type' => 'deposit',
+            'type' => 'wallet_credit',
             'amount' => 2000,
             'description' => 'Rejected transaction',
         ]);
@@ -93,7 +98,7 @@ class TransactionHistoryTest extends TestCase
             ->set('action', 'reject')
             ->call('confirmUserAction')
             ->assertHasNoErrors()
-            ->assertSee(ucfirst($rejectedTransaction->type))
+            ->assertSee($rejectedTransaction->type_label)
             ->assertSee(strtolower($rejectedTransaction->description))
             ->assertSee(number_format($rejectedTransaction->amount))
             ->assertSee(ucfirst('rejected'));
@@ -119,7 +124,7 @@ class TransactionHistoryTest extends TestCase
 
         $transaction = Transaction::create([
             'user_id' => $maker->id,
-            'type' => 'deposit',
+            'type' => 'wallet_credit',
             'amount' => 100,
             'description' => 'One-time transaction',
         ]);
@@ -161,7 +166,7 @@ class TransactionHistoryTest extends TestCase
 
         $transaction = Transaction::create([
             'user_id' => $maker->id,
-            'type' => 'data',
+            'type' => 'wallet_debit',
             'amount' => 100,
             'description' => 'Data purchase',
         ]);
@@ -176,6 +181,81 @@ class TransactionHistoryTest extends TestCase
         $this->assertSame(400, $wallet->fresh()->balance);
         $this->assertSame(1100, $systemWallet->fresh()->balance);
         $this->assertSame('approved', $transaction->fresh()->status);
+        $this->assertDatabaseHas('wallet_movements', ['wallet_id' => $wallet->id, 'transaction_id' => $transaction->id, 'direction' => 'debit', 'amount' => 100, 'balance_after' => 400]);
+        $this->assertDatabaseHas('wallet_movements', ['wallet_id' => $systemWallet->id, 'transaction_id' => $transaction->id, 'direction' => 'credit', 'amount' => 100, 'balance_after' => 1100]);
+    }
+
+    public function test_legacy_requests_cannot_be_approved_but_can_be_rejected(): void
+    {
+        $maker = User::factory()->maker()->create();
+        $checker = User::factory()->checker()->create();
+        $transaction = Transaction::create([
+            'user_id' => $maker->id, 'type' => 'deposit', 'amount' => 10, 'description' => 'Legacy request',
+        ]);
+
+        Livewire::actingAs($checker)->test(TransactionHistory::class)
+            ->set('id', $transaction->id)->set('action', 'approve')
+            ->call('confirmUserAction')->assertHasErrors(['transaction'])
+            ->assertSee('Legacy requests cannot be approved.')
+            ->set('action', 'reject')->call('confirmUserAction')->assertHasNoErrors();
+
+        $this->assertSame('rejected', $transaction->fresh()->status);
+        $this->assertDatabaseCount('wallet_movements', 0);
+    }
+
+    public function test_requester_cannot_review_their_own_request_after_role_change(): void
+    {
+        $maker = User::factory()->maker()->create();
+        $transaction = Transaction::create([
+            'user_id' => $maker->id, 'type' => 'wallet_credit', 'amount' => 1, 'description' => 'Own request',
+        ]);
+        $maker->update(['role' => 'checker']);
+
+        Livewire::actingAs($maker)->test(TransactionHistory::class)
+            ->set('id', $transaction->id)->set('action', 'reject')
+            ->call('confirmUserAction')->assertForbidden();
+
+        $this->assertSame('pending', $transaction->fresh()->status);
+    }
+
+    public function test_wallet_credit_transfers_fractional_amounts_exactly(): void
+    {
+        $maker = User::factory()->maker()->create();
+        $checker = User::factory()->checker()->create();
+        $wallet = Wallet::create(['user_id' => $maker->id, 'balance' => '0.10']);
+        $this->seed(SystemWalletSeeder::class);
+        $pool = Wallet::where('system_key', Wallet::SYSTEM_POOL_KEY)->firstOrFail();
+        $pool->update(['balance' => '0.20']);
+        $transaction = Transaction::create([
+            'user_id' => $maker->id, 'type' => 'wallet_credit', 'amount' => '0.03', 'description' => 'Adjustment',
+        ]);
+
+        Livewire::actingAs($checker)->test(TransactionHistory::class)
+            ->set('id', $transaction->id)->set('action', 'approve')
+            ->call('confirmUserAction')->assertHasNoErrors();
+
+        $this->assertSame(0.13, $wallet->fresh()->balance);
+        $this->assertSame(0.17, $pool->fresh()->balance);
+        $this->assertDatabaseCount('wallet_movements', 2);
+    }
+
+    public function test_notification_failure_does_not_make_a_saved_decision_look_unsuccessful(): void
+    {
+        $maker = User::factory()->maker()->create();
+        $checker = User::factory()->checker()->create();
+        $transaction = Transaction::create([
+            'user_id' => $maker->id, 'type' => 'wallet_credit', 'amount' => 1, 'description' => 'Adjustment',
+        ]);
+        $notifications = \Mockery::mock(Dispatcher::class);
+        $notifications->shouldReceive('send')->once()->andThrow(new \RuntimeException('Mail unavailable'));
+        $this->app->instance(Dispatcher::class, $notifications);
+
+        Livewire::actingAs($checker)->test(TransactionHistory::class)
+            ->set('id', $transaction->id)->set('action', 'reject')
+            ->call('confirmUserAction')->assertHasNoErrors()
+            ->assertSee('The decision was saved, but the notification could not be sent.');
+
+        $this->assertSame('rejected', $transaction->fresh()->status);
     }
 
     public function test_deposit_approval_fails_when_the_system_pool_has_insufficient_funds()
@@ -193,7 +273,7 @@ class TransactionHistoryTest extends TestCase
 
         $transaction = Transaction::create([
             'user_id' => $maker->id,
-            'type' => 'deposit',
+            'type' => 'wallet_credit',
             'amount' => 100,
             'description' => 'Unfunded pool transaction',
         ]);
@@ -232,7 +312,7 @@ class TransactionHistoryTest extends TestCase
 
         $transaction = Transaction::create([
             'user_id' => $maker->id,
-            'type' => 'deposit',
+            'type' => 'wallet_credit',
             'amount' => '0.01',
             'description' => 'Wallet limit deposit',
         ]);
@@ -267,7 +347,7 @@ class TransactionHistoryTest extends TestCase
 
         $transaction = Transaction::create([
             'user_id' => $maker->id,
-            'type' => 'data',
+            'type' => 'wallet_debit',
             'amount' => 100,
             'description' => 'Unfunded data purchase',
         ]);

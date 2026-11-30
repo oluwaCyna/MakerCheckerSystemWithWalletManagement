@@ -39,8 +39,11 @@
                                 @foreach ($transactions as $item)
                                     <tr class="transition-all hover:bg-gray-100 hover:shadow-lg">
                                         <td class="px-6 py-4 whitespace-nowrap">
-                                            <div class="text-sm text-gray-900">{{ ucfirst($item->type) }}
+                                            <div class="text-sm text-gray-900">{{ $item->type_label }}
                                             </div>
+                                            @if ($item->reference)
+                                                <div class="text-sm text-gray-500">Reference: {{ $item->reference }}</div>
+                                            @endif
                                             <div class="text-sm text-gray-500">{{ strtolower($item->description) }}</div>
                                         </td>
                                         <td class="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">

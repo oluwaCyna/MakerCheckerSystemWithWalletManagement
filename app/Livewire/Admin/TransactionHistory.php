@@ -68,7 +68,7 @@ class TransactionHistory extends Component
         $this->authorize('update', $transaction);
 
         $status = $validated['action'] === 'approve' ? 'approved' : 'rejected';
-        event(new TransactionUpdated($status, $transaction));
+        event(new TransactionUpdated($status, $transaction, auth()->user()));
 
         $this->dispatch('close-transaction-modal');
         $this->dispatch('update-total-frontend');
