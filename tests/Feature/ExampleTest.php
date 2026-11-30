@@ -14,6 +14,9 @@ class ExampleTest extends TestCase
     {
         $response = $this->get('/');
 
-        $response->assertStatus(200);
+        $response->assertOk()
+            ->assertSeeText('Create a company workspace')
+            ->assertSeeText('Register as an administrator and invite your makers and checkers.')
+            ->assertSeeText('External payments and receipts must be verified outside the application.');
     }
 }

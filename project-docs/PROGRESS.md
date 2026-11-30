@@ -13,6 +13,7 @@
   - [x] ATT-01 — add private, access-controlled PDF/image attachments to both request workflows.
   - [x] UI-01 — modernize public, authentication, dashboard, review, and profile screens with responsive layouts and interaction feedback.
   - [x] SAAS-01 — add company registration, team invitations, and company-scoped financial workflows.
+  - [x] UI-02 — update public and authentication copy for company workspaces and invited users.
 - **Current task status:** [ ] DOC-01 — finish README and deployment/migration guidance.
 - **Upcoming tasks:**
   - [ ] DOC-01 — finish README and deployment/migration guidance; setup and testing guides now describe the pool behavior.
@@ -28,4 +29,4 @@
   - Each user belongs to one company. Public signup creates its administrator; admins invite makers and checkers, and checkers invite makers via password setup links.
   - Each company has a dedicated zero-balance system pool, identified by its company and `system_key`, with no user owner.
   - Makers request their own wallet credits or debits; a different checker/admin approves or rejects. Checkers record external pool funding; administrators independently review it.
-- **Latest update:** Company registration, role-based invitations and tenant-scoped reviews, pools, funding, activities and attachments are implemented. The full SQLite suite passed (91 tests, 418 assertions); frontend build and Pint passed. An isolated browser preview checked mobile signup and team creation and desktop layout; real email delivery was not tested. No migrations were run against the connected database.
+- **Latest update:** Homepage and authentication copy now explain company registration, invitations and verification. Targeted public/authentication tests passed (14 tests, 38 assertions); frontend build and Pint passed. The earlier full SQLite suite passed (91 tests, 418 assertions). Real email delivery and the latest copy changes were not browser-verified. No migrations were run against the connected database.

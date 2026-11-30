@@ -22,7 +22,9 @@ class EmailVerificationTest extends TestCase
 
         $response = $this->actingAs($user)->get('/verify-email');
 
-        $response->assertStatus(200);
+        $response->assertOk()
+            ->assertSeeText('Open your verification link, or request one below if you have not received it.')
+            ->assertSeeText('Send verification email');
     }
 
     public function test_email_can_be_verified(): void

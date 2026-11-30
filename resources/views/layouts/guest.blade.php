@@ -18,9 +18,9 @@
                 <span>MakerChecker</span>
             </a>
             <div class="relative max-w-lg">
-                <span class="text-xs font-bold uppercase tracking-widest text-teal-300">A clearer way to work</span>
+                <span class="text-xs font-bold uppercase tracking-widest text-teal-300">Company approvals, made clearer</span>
                 <h1 class="mt-5 text-5xl font-semibold leading-tight tracking-tight">Good decisions are made together.</h1>
-                <p class="mt-6 text-lg leading-8 text-slate-300">A thoughtful workspace for wallet adjustments, reviews, and the details behind every request.</p>
+                <p class="mt-6 text-lg leading-8 text-slate-300">Bring your team, wallet adjustments, and independent reviews together in your company workspace.</p>
             </div>
             <p class="relative text-sm text-slate-400">Built for accountable internal operations.</p>
         </aside>
@@ -40,7 +40,13 @@
                         @elseif (request()->routeIs('password.confirm')) {{ __('Confirm your password') }}
                         @else {{ __('Welcome back') }} @endif
                     </h2>
-                    <p class="mt-2 text-sm leading-6 text-slate-500">{{ __('Your requests and reviews, all in one place.') }}</p>
+                    @if (request()->routeIs('register'))
+                        <p class="mt-2 text-sm leading-6 text-slate-500">{{ __('Create a workspace for your company. You will be its administrator and can invite makers and checkers.') }}</p>
+                    @elseif (request()->routeIs('login'))
+                        <p class="mt-2 text-sm leading-6 text-slate-500">{{ __('Sign in to your company workspace. Invited team members should first use their password setup link.') }}</p>
+                    @elseif (request()->routeIs('password.reset'))
+                        <p class="mt-2 text-sm leading-6 text-slate-500">{{ __('Choose a password for your account using the link you received.') }}</p>
+                    @endif
                     <div class="mt-7">{{ $slot }}</div>
                 </div>
                 @if (request()->routeIs('login'))

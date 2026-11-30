@@ -14,7 +14,8 @@ class RegistrationTest extends TestCase
     {
         $response = $this->get('/register');
 
-        $response->assertStatus(200);
+        $response->assertOk()
+            ->assertSeeText('You will be its administrator and can invite makers and checkers.');
     }
 
     public function test_new_users_can_register(): void
