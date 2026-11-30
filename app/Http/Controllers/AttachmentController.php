@@ -12,6 +12,7 @@ class AttachmentController extends Controller
 {
     public function transaction(Transaction $transaction): StreamedResponse
     {
+        abort_unless(auth()->user()->company_id === $transaction->user->company_id, 404);
         abort_unless(auth()->user()->isChecker() || auth()->id() === $transaction->user_id, 403);
 
         return $this->viewAttachment($transaction->attachment_path);
@@ -19,6 +20,7 @@ class AttachmentController extends Controller
 
     public function poolFunding(PoolFundingRequest $poolFundingRequest): StreamedResponse
     {
+        abort_unless(auth()->user()->company_id === $poolFundingRequest->company_id, 404);
         abort_unless(auth()->user()->isChecker() || auth()->id() === $poolFundingRequest->requested_by, 403);
 
         return $this->viewAttachment($poolFundingRequest->attachment_path);

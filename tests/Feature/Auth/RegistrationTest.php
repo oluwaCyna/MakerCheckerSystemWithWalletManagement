@@ -20,6 +20,7 @@ class RegistrationTest extends TestCase
     public function test_new_users_can_register(): void
     {
         $response = $this->post('/register', [
+            'company_name' => 'Test Company',
             'name' => 'Test User',
             'email' => 'test@example.com',
             'password' => 'password',
@@ -27,6 +28,7 @@ class RegistrationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
+        $this->assertSame('admin', auth()->user()->role);
         $response->assertRedirect(RouteServiceProvider::HOME);
     }
 }

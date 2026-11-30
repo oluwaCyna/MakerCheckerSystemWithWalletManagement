@@ -20,7 +20,10 @@ class TransactionActivity extends Component
     #[On('update-total-frontend')]
     public function getTransactionActivity(): Paginator
     {
-        return ModelsTransactionActivity::orderBy('created_at', 'DESC')->paginate(10);
+        abort_unless(auth()->user()?->isChecker(), 403);
+
+        return ModelsTransactionActivity::whereHas('transaction.user', fn ($query) => $query->where('company_id', auth()->user()->company_id))
+            ->orderBy('created_at', 'DESC')->paginate(10);
     }
 
     /**

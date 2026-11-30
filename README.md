@@ -1,4 +1,10 @@
+# Current application
 
+Companies register their own workspaces. The registering user is the company administrator, who can invite makers and checkers; checkers can invite makers. Each company has its own pool and approval data. See [local setup](doc/local-setup.md), [workflow](doc/flow.md), and [testing](doc/testing.md).
+
+The current company schema requires a new, empty development database; it is not an in-place migration for an existing installation. External funding is verified outside the application. This is not a production-ready accounting or payment system.
+
+The original technical-test brief follows.
 # Technical Test: Maker-Checker System with Wallet Management
 
 # Task Description:

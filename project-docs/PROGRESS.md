@@ -1,7 +1,7 @@
 # Project Progress
 
-- **Current phase:** Responsive interface modernization completed; database rollout and broader operational verification remain.
-- **Overall completion:** The original core tasks are complete; the new workflow still requires MySQL migration verification and rollout. This is not a production-readiness assessment.
+- **Current phase:** Company workspace implementation completed for a fresh development database; MySQL and operational verification remain.
+- **Overall completion:** Core single-company workflows and initial company isolation are implemented. This is not a production-readiness assessment.
 - **Completed tasks:**
   - [x] AUD-01 — complete the initial discovery and audit package.
   - [x] SEC-01 — replace fixed privileged-account credentials for new checker/admin accounts.
@@ -12,19 +12,20 @@
   - [x] TEST-01 — cover approval/rejection, balance direction, duplicate decisions, and insufficient funds.
   - [x] ATT-01 — add private, access-controlled PDF/image attachments to both request workflows.
   - [x] UI-01 — modernize public, authentication, dashboard, review, and profile screens with responsive layouts and interaction feedback.
+  - [x] SAAS-01 — add company registration, team invitations, and company-scoped financial workflows.
 - **Current task status:** [ ] DOC-01 — finish README and deployment/migration guidance.
 - **Upcoming tasks:**
   - [ ] DOC-01 — finish README and deployment/migration guidance; setup and testing guides now describe the pool behavior.
 - **Outstanding issues:**
-  - The new migrations have not been applied to the connected database or verified on MySQL. The existing pending legacy deposit cannot be approved by the new workflow.
+  - The company schema assumes a new empty database and cannot migrate existing installations; preserving data requires a separate migration. No company migrations have been applied to the connected database or verified on MySQL.
   - External funding must be received and verified outside the application. Movement records are not a complete immutable accounting ledger; reconciliation and concurrent MySQL behavior remain unverified.
-  - Attachment files need private, durable storage and backups; PHP upload limits must allow the configured 5 MB maximum. The attachment migration remains unapplied to the connected database.
+  - Attachment files need private, durable storage and backups; PHP upload limits must allow the configured 5 MB maximum.
   - Default test execution needs an application key. Tests pass with an ephemeral key supplied only to the test process.
-  - Delivery of the administrator password setup link and deployment configuration have not been verified.
-  - Browser checks covered representative maker and checker workflows, not every screen, browser, or device.
+  - Company verification, billing, platform administration, real email delivery and deployment configuration have not been implemented or verified.
+  - Browser checks covered representative workflows, not every screen, browser, or device.
   - Any other environment retaining administrator records created by the previous seeder needs password resets before deployment.
 - **Confirmed decisions:**
-  - Privileged accounts use one-time password-reset/setup links.
-  - The system pool is a dedicated wallet identified by a unique `system_key`, with no user owner. It starts at zero.
+  - Each user belongs to one company. Public signup creates its administrator; admins invite makers and checkers, and checkers invite makers via password setup links.
+  - Each company has a dedicated zero-balance system pool, identified by its company and `system_key`, with no user owner.
   - Makers request their own wallet credits or debits; a different checker/admin approves or rejects. Checkers record external pool funding; administrators independently review it.
-- **Latest update:** The responsive UI refresh is complete. Targeted dashboard, review, funding, authentication, and profile tests passed (81 tests, 342 assertions across two runs); the frontend build and Pint passed. An isolated SQLite browser preview exercised maker navigation, requests and filters, checker filtering and the insufficient-funds approval error, and a narrow profile layout. The earlier full SQLite suite passed before the UI changes (81 tests, 337 assertions). No migrations were run against the connected database.
+- **Latest update:** Company registration, role-based invitations and tenant-scoped reviews, pools, funding, activities and attachments are implemented. The full SQLite suite passed (91 tests, 418 assertions); frontend build and Pint passed. An isolated browser preview checked mobile signup and team creation and desktop layout; real email delivery was not tested. No migrations were run against the connected database.

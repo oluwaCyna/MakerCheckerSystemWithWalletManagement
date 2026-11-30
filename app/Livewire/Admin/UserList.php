@@ -37,7 +37,9 @@ class UserList extends Component
      */
     public function confirmUserAction()
     {
-        $user = User::find($this->id);
+        $this->authorize('viewAny', User::class);
+        $user = User::where('company_id', auth()->user()->company_id)->where('role', 'maker')->find($this->id);
+        abort_unless($user, 404);
         $this->authorize('update', $user);
 
         $user->setUserAsChecker();
@@ -53,7 +55,10 @@ class UserList extends Component
      */
     public function getUsers(): Paginator
     {
-        return User::whereNot('role', 'admin')->orderBy('created_at', 'DESC')->paginate(10);
+        $this->authorize('viewAny', User::class);
+
+        return User::where('company_id', auth()->user()->company_id)
+            ->whereNot('role', 'admin')->orderBy('created_at', 'DESC')->paginate(10);
     }
 
     /**

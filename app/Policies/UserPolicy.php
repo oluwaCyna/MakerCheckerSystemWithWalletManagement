@@ -35,7 +35,7 @@ class UserPolicy
      */
     public function update(User $user, User $model): bool
     {
-        return $user->isAdmin();
+        return $user->isAdmin() && $model->isMaker() && $user->company_id === $model->company_id;
     }
 
     /**

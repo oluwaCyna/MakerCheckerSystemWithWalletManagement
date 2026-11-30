@@ -17,14 +17,15 @@ class TransactionTest extends TestCase
         $this->seed(\Database\Seeders\AdminSeeder::class);
     }
 
-    public function test_checker_can_not_see_create_user_form(): void
+    public function test_checker_can_create_makers_but_not_checkers(): void
     {
         $checker = User::factory()->checker()->create();
+        $this->seed(\Database\Seeders\SystemWalletSeeder::class);
         $this->actingAs($checker);
 
         $response = $this->get(route('admin.dashboard'));
 
-        $response->assertDontSee(['Create Checker', 'Email']);
+        $response->assertOk()->assertSee(['Create team member', 'Maker'])->assertDontSee('<option value="checker"', false);
     }
 
     public function test_checker_can_see_approve_and_reject_button_on_transaction_history_table(): void
@@ -41,11 +42,12 @@ class TransactionTest extends TestCase
             'description' => 'Test transaction',
         ]));
 
-        $checker = User::factory()->checker()->create();
+        $checker = User::factory()->checker()->create(['company_id' => $maker->company_id]);
+        $this->seed(\Database\Seeders\SystemWalletSeeder::class);
         $this->actingAs($checker);
 
         $response = $this->get(route('admin.dashboard'));
 
-        $response->assertSee(['Transaction History', 'approve', 'reject', 'Wallet credit', 'test transaction', '1,000.00']);
+        $response->assertOk()->assertSee(['Transaction History', 'Approve', 'Reject', 'Wallet credit', 'test transaction', '1,000.00']);
     }
 }

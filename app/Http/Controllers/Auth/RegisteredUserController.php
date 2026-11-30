@@ -3,14 +3,16 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\RegisterCompanyRequest;
+use App\Models\Company;
 use App\Models\User;
+use App\Models\Wallet;
 use App\Providers\RouteServiceProvider;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rules;
 use Illuminate\View\View;
 
 class RegisteredUserController extends Controller
@@ -28,20 +30,20 @@ class RegisteredUserController extends Controller
      *
      * @throws \Illuminate\Validation\ValidationException
      */
-    public function store(Request $request): RedirectResponse
+    public function store(RegisterCompanyRequest $request): RedirectResponse
     {
-        $request->validate([
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
-        ]);
+        $validated = $request->validated();
+        $user = DB::transaction(function () use ($validated): User {
+            $company = Company::create(['name' => $validated['company_name']]);
+            $company->pool()->create(['system_key' => Wallet::SYSTEM_POOL_KEY, 'balance' => '0.00']);
 
-        $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'role' => 'maker',
-            'password' => Hash::make($request->password),
-        ]);
+            return $company->users()->create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'role' => 'admin',
+                'password' => Hash::make($validated['password']),
+            ]);
+        });
 
         event(new Registered($user));
 

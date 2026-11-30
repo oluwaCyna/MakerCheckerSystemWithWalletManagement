@@ -64,7 +64,10 @@ class TransactionHistory extends Component
             ]
         )->validate();
 
-        $transaction = Transaction::findOrFail($validated['id']);
+        abort_unless(auth()->user()?->isChecker(), 403);
+        $transaction = Transaction::whereHas('user', fn ($query) => $query->where('company_id', auth()->user()->company_id))
+            ->find($validated['id']);
+        abort_unless($transaction, 404);
         $this->authorize('update', $transaction);
 
         $status = $validated['action'] === 'approve' ? 'approved' : 'rejected';
@@ -79,7 +82,10 @@ class TransactionHistory extends Component
      */
     public function getTransactionHistory(): Paginator
     {
+        abort_unless(auth()->user()?->isChecker(), 403);
+
         return Transaction::with('user')
+            ->whereHas('user', fn ($query) => $query->where('company_id', auth()->user()->company_id))
             ->when($this->status, function ($query) {
                 switch ($this->status) {
                     case 'approved':

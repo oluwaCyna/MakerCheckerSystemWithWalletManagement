@@ -10,7 +10,9 @@ class PoolFundingRequest extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['requested_by', 'amount', 'reference', 'description', 'attachment_path'];
+    protected $fillable = ['company_id', 'requested_by', 'amount', 'reference', 'description', 'attachment_path'];
+
+    protected $casts = ['company_id' => 'integer'];
 
     public function requester(): BelongsTo
     {

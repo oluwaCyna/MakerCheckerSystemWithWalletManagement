@@ -29,21 +29,21 @@ set up mail account
    - set up your smtp account
    - get the smtp info and fill the .env file
 
-run migration and seeder
+Generate an application key and run migrations against the new, empty database:
 ```bash
+$ php artisan key:generate
 $ php artisan migrate
-$ php artisan db:seed
 ```
 
-On a fresh database, the seeder creates the administrator account and sends a one-time password setup link to its configured email address. Configure and verify mail delivery before seeding; use the link to choose the administrator password. Existing administrator accounts created by an earlier version should use the password-reset flow rather than a fixed seeded password.
+Register a company workspace through the registration page. The person registering becomes its administrator and must verify their email. The administrator can invite makers and checkers; checkers can invite makers. Invited users receive a password setup link and must verify their email after signing in. Configure mail delivery before testing these flows. The default database seeder does not create an administrator.
 
-The seeder also creates the dedicated system pool wallet with a zero balance. After funds are received outside the application, a checker records a funding request with the external reference and evidence or notes. An administrator independently verifies and approves it to increase the pool balance. This application neither transfers money nor verifies receipt automatically.
+Each company starts with a separate zero-balance pool. After funds are received outside the application, a checker records a funding request with the external reference and evidence or notes. An administrator independently verifies and approves it to increase that company's pool balance. This application neither transfers money nor verifies receipt automatically.
 
 Makers request wallet credits (pool to maker) or wallet debits (maker to pool) with an internal reference and reason. A different checker or administrator reviews each request. Approval fails if the source balance is insufficient. Legacy consumer requests cannot be approved and can be rejected.
 
 Either request can include one optional PDF, JPEG, PNG, GIF or WebP attachment up to 5 MB. Files are stored privately on the `local` disk and served only to authorized signed-in users; do not expose `storage/app/request-attachments` through a web server. Ensure PHP's `upload_max_filesize` and `post_max_size` allow the chosen file size, and back up the private storage directory along with the database. Attachments are supporting evidence, not proof of external payment.
 
-For an existing installation, back up and review the target database before running the new incremental migrations with `php artisan migrate`. Do not use `migrate:fresh` unless deletion of all existing data is explicitly intended.
+The company schema assumes a new development database and changes earlier migrations. It cannot upgrade an existing installation: the new company migration stops if a users table already exists. Use a separate empty database; preserving existing data requires a separately designed migration. Do not use `migrate:fresh` unless deletion of all existing data is explicitly approved.
 
 start the server
 ```bash

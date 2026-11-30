@@ -33,7 +33,7 @@
                 <div class="surface-card p-6 sm:p-9">
                     <p class="eyebrow">Operations workspace</p>
                     <h2 class="mt-3 text-2xl font-bold tracking-tight text-slate-900">
-                        @if (request()->routeIs('register')) {{ __('Create your account') }}
+                        @if (request()->routeIs('register')) {{ __('Create your company workspace') }}
                         @elseif (request()->routeIs('password.request')) {{ __('Reset your password') }}
                         @elseif (request()->routeIs('password.reset')) {{ __('Choose a new password') }}
                         @elseif (request()->routeIs('verification.notice')) {{ __('Verify your email') }}
@@ -44,7 +44,7 @@
                     <div class="mt-7">{{ $slot }}</div>
                 </div>
                 @if (request()->routeIs('login'))
-                    <p class="mt-6 text-center text-sm text-slate-500">New here? <a href="{{ route('register') }}" class="font-semibold text-teal-700 hover:text-teal-900">Create an account</a></p>
+                    <p class="mt-6 text-center text-sm text-slate-500">New company? <a href="{{ route('register') }}" class="font-semibold text-teal-700 hover:text-teal-900">Create a workspace</a></p>
                 @endif
             </div>
         </main>

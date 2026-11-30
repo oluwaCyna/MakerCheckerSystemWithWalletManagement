@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <p class="eyebrow">{{ __('Your workspace') }}</p>
+        <p class="eyebrow break-words">{{ Auth::user()->company->name }}</p>
         <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900">{{ __('User Dashboard') }}</h1>
         <p class="mt-1 text-sm text-slate-500">{{ __('Create and follow your wallet adjustment requests.') }}</p>
     </x-slot>

@@ -110,12 +110,12 @@ class TransactionTest extends TestCase
     public function test_maker_can_attach_an_image_and_only_owner_or_reviewers_can_view_it(): void
     {
         Storage::fake('local');
-        $this->seed(SystemWalletSeeder::class);
         $maker = User::factory()->maker()->create();
+        $this->seed(SystemWalletSeeder::class);
         $maker->createWallet();
-        $other = User::factory()->maker()->create();
-        $checker = User::factory()->checker()->create();
-        $admin = User::factory()->admin()->create();
+        $other = User::factory()->maker()->create(['company_id' => $maker->company_id]);
+        $checker = User::factory()->checker()->create(['company_id' => $maker->company_id]);
+        $admin = User::factory()->admin()->create(['company_id' => $maker->company_id]);
 
         $this->actingAs($maker)->post(route('transaction.create'), [
             'type' => 'wallet_credit', 'reference' => 'ADJ-1', 'amount' => '1.00',

@@ -19,7 +19,10 @@ class Balance extends Component
     #[On('update-total-frontend')]
     public function getTotalBalance(): string
     {
+        abort_unless(auth()->user()?->isChecker(), 403);
+
         return (string) Wallet::query()
+            ->where('company_id', auth()->user()->company_id)
             ->where('system_key', Wallet::SYSTEM_POOL_KEY)
             ->firstOrFail()
             ->formatted_balance;

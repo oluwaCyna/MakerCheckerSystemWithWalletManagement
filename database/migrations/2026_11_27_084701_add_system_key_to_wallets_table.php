@@ -37,7 +37,7 @@ return new class extends Migration
                 ->on('users')
                 ->onDelete('cascade');
             $table->unique('user_id', 'wallets_user_id_unique');
-            $table->unique('system_key', 'wallets_system_key_unique');
+            $table->unique(['company_id', 'system_key'], 'wallets_company_system_key_unique');
         });
     }
 
@@ -57,7 +57,7 @@ return new class extends Migration
         Schema::table('wallets', function (Blueprint $table): void {
             $table->dropForeign('wallets_user_id_foreign');
             $table->dropUnique('wallets_user_id_unique');
-            $table->dropUnique('wallets_system_key_unique');
+            $table->dropUnique('wallets_company_system_key_unique');
             $table->dropColumn('system_key');
         });
 
@@ -75,6 +75,7 @@ return new class extends Migration
     {
         Schema::create('wallets_new', function (Blueprint $table) use ($withSystemKey): void {
             $table->id();
+            $table->foreignId('company_id')->constrained()->restrictOnDelete();
             $table->unsignedBigInteger('user_id')->nullable($withSystemKey);
 
             if ($withSystemKey) {
@@ -90,13 +91,13 @@ return new class extends Migration
 
             if ($withSystemKey) {
                 $table->unique('user_id', 'wallets_user_id_unique');
-                $table->unique('system_key', 'wallets_system_key_unique');
+                $table->unique(['company_id', 'system_key'], 'wallets_company_system_key_unique');
             }
         });
 
         DB::table('wallets_new')->insertUsing(
-            ['id', 'user_id', 'balance', 'created_at', 'updated_at'],
-            DB::table('wallets')->select(['id', 'user_id', 'balance', 'created_at', 'updated_at'])
+            ['id', 'company_id', 'user_id', 'balance', 'created_at', 'updated_at'],
+            DB::table('wallets')->select(['id', 'company_id', 'user_id', 'balance', 'created_at', 'updated_at'])
         );
 
         Schema::drop('wallets');

@@ -22,9 +22,9 @@ class PoolFundingTest extends TestCase
 
     public function test_checker_requests_and_admin_approves_external_funding_once(): void
     {
-        $this->seed(SystemWalletSeeder::class);
         $checker = User::factory()->checker()->create();
-        $admin = User::factory()->admin()->create();
+        $this->seed(SystemWalletSeeder::class);
+        $admin = User::factory()->admin()->create(['company_id' => $checker->company_id]);
         $pool = Wallet::where('system_key', Wallet::SYSTEM_POOL_KEY)->firstOrFail();
 
         Livewire::actingAs($checker)->test(PoolFunding::class)
@@ -59,10 +59,10 @@ class PoolFundingTest extends TestCase
     public function test_only_checker_can_request_and_only_admin_can_decide(): void
     {
         $checker = User::factory()->checker()->create();
-        $admin = User::factory()->admin()->create();
-        $maker = User::factory()->maker()->create();
+        $admin = User::factory()->admin()->create(['company_id' => $checker->company_id]);
+        $maker = User::factory()->maker()->create(['company_id' => $checker->company_id]);
         $request = PoolFundingRequest::create([
-            'requested_by' => $checker->id, 'amount' => '1.00',
+            'company_id' => $checker->company_id, 'requested_by' => $checker->id, 'amount' => '1.00',
             'reference' => 'AUTH-1', 'description' => 'External receipt',
         ]);
 
@@ -74,11 +74,11 @@ class PoolFundingTest extends TestCase
 
     public function test_funding_validation_and_rejection_do_not_change_pool(): void
     {
-        $this->seed(SystemWalletSeeder::class);
         $checker = User::factory()->checker()->create();
-        $admin = User::factory()->admin()->create();
+        $this->seed(SystemWalletSeeder::class);
+        $admin = User::factory()->admin()->create(['company_id' => $checker->company_id]);
         $request = PoolFundingRequest::create([
-            'requested_by' => $checker->id, 'amount' => '1.00',
+            'company_id' => $checker->company_id, 'requested_by' => $checker->id, 'amount' => '1.00',
             'reference' => 'DUPLICATE', 'description' => 'External receipt',
         ]);
 
@@ -96,13 +96,13 @@ class PoolFundingTest extends TestCase
 
     public function test_funding_cannot_overflow_pool_or_be_self_approved_after_role_change(): void
     {
-        $this->seed(SystemWalletSeeder::class);
         $checker = User::factory()->checker()->create();
-        $admin = User::factory()->admin()->create();
+        $this->seed(SystemWalletSeeder::class);
+        $admin = User::factory()->admin()->create(['company_id' => $checker->company_id]);
         $pool = Wallet::where('system_key', Wallet::SYSTEM_POOL_KEY)->firstOrFail();
         $pool->update(['balance' => '99999999.99']);
         $request = PoolFundingRequest::create([
-            'requested_by' => $checker->id, 'amount' => '0.01',
+            'company_id' => $checker->company_id, 'requested_by' => $checker->id, 'amount' => '0.01',
             'reference' => 'LIMIT', 'description' => 'External receipt',
         ]);
 
@@ -118,9 +118,9 @@ class PoolFundingTest extends TestCase
     public function test_missing_system_pool_produces_a_visible_error(): void
     {
         $checker = User::factory()->checker()->create();
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->admin()->create(['company_id' => $checker->company_id]);
         $request = PoolFundingRequest::create([
-            'requested_by' => $checker->id, 'amount' => '1.00',
+            'company_id' => $checker->company_id, 'requested_by' => $checker->id, 'amount' => '1.00',
             'reference' => 'MISSING-POOL', 'description' => 'External receipt',
         ]);
 
@@ -134,11 +134,11 @@ class PoolFundingTest extends TestCase
     public function test_checker_can_attach_a_pdf_to_funding_and_reviewers_can_view_it(): void
     {
         Storage::fake('local');
-        $this->seed(SystemWalletSeeder::class);
         $checker = User::factory()->checker()->create();
-        $otherChecker = User::factory()->checker()->create();
-        $admin = User::factory()->admin()->create();
-        $maker = User::factory()->maker()->create();
+        $this->seed(SystemWalletSeeder::class);
+        $otherChecker = User::factory()->checker()->create(['company_id' => $checker->company_id]);
+        $admin = User::factory()->admin()->create(['company_id' => $checker->company_id]);
+        $maker = User::factory()->maker()->create(['company_id' => $checker->company_id]);
 
         Livewire::actingAs($checker)->test(PoolFunding::class)
             ->set('amount', '25.00')->set('reference', 'RECEIPT-1')
@@ -185,7 +185,7 @@ class PoolFundingTest extends TestCase
         Storage::fake('local');
         $checker = User::factory()->checker()->create();
         $request = PoolFundingRequest::create([
-            'requested_by' => $checker->id, 'amount' => '1.00', 'reference' => 'NO-FILE',
+            'company_id' => $checker->company_id, 'requested_by' => $checker->id, 'amount' => '1.00', 'reference' => 'NO-FILE',
             'description' => 'External receipt',
         ]);
 
@@ -196,7 +196,7 @@ class PoolFundingTest extends TestCase
     {
         $checker = User::factory()->checker()->create();
         PoolFundingRequest::create([
-            'requested_by' => $checker->id, 'amount' => '1.00', 'reference' => 'KEEP-FILE',
+            'company_id' => $checker->company_id, 'requested_by' => $checker->id, 'amount' => '1.00', 'reference' => 'KEEP-FILE',
             'description' => 'External receipt', 'attachment_path' => 'request-attachments/evidence.pdf',
         ]);
         $migration = require database_path('migrations/2026_11_30_115454_add_attachment_paths_to_requests.php');

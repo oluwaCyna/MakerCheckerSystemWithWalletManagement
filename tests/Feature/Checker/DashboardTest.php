@@ -27,18 +27,20 @@ class DashboardTest extends TestCase
     public function test_checker_can_see_dashboard_info__transaction_history_and_transaction_activity(): void
     {
         $checker = User::factory()->checker()->create();
+        $this->seed(\Database\Seeders\SystemWalletSeeder::class);
         $this->actingAs($checker);
         $response = $this->get(route('admin.dashboard'));
 
-        $response->assertSee(['Total Transactions', 'Balance', 'Transaction Activity', 'Transaction History']);
+        $response->assertOk()->assertSee(['Total Transactions', 'Balance', 'Transaction Activities', 'Transaction History']);
     }
 
-    public function test_checker_can_not_see_user_list_and_create_user(): void
+    public function test_checker_can_not_see_user_list(): void
     {
         $checker = User::factory()->checker()->create();
+        $this->seed(\Database\Seeders\SystemWalletSeeder::class);
         $this->actingAs($checker);
-        $response = $this->get('/dashboard');
+        $response = $this->get(route('admin.dashboard'));
 
-        $response->assertDontSee(['Create User', 'User List']);
+        $response->assertOk()->assertDontSee('User List');
     }
 }

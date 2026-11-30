@@ -24,12 +24,12 @@ class WalletTest extends TestCase
             ->where('system_key', Wallet::SYSTEM_POOL_KEY)
             ->firstOrFail();
 
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->admin()->create(['company_id' => $wallet->company_id]);
         $this->actingAs($admin);
 
         $response = $this->get(route('admin.dashboard'));
 
-        $response->assertSee(['NGN', number_format($wallet->balance, 2)]);
+        $response->assertOk()->assertSee(['NGN', number_format($wallet->balance, 2)]);
     }
 
     public function test_admin_can_not_create_wallet(): void

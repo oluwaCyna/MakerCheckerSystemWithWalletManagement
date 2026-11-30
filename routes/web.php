@@ -43,7 +43,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 Route::middleware(['auth', 'verified', 'is_checker'])->group(function () {
     Route::get('/admin/dashboard', [AdminDashboardController::class, 'index'])->name('admin.dashboard');
-    Route::post('/admin/users/create', [UserController::class, 'create'])->middleware('is_admin')->name('admin.users.create');
+    Route::post('/admin/users/create', [UserController::class, 'create'])->name('admin.users.create');
 });
 
 require __DIR__.'/auth.php';

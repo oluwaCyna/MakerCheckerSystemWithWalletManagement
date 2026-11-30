@@ -48,6 +48,12 @@ class ProfileController extends Controller
 
         $user = $request->user();
 
+        if ($user->isAdmin() && $user->company->users()->where('role', 'admin')->count() === 1) {
+            return Redirect::route('profile.edit')->withErrors([
+                'password' => 'The only company administrator cannot delete their account.',
+            ], 'userDeletion');
+        }
+
         Auth::logout();
 
         $user->delete();

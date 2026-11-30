@@ -16,12 +16,13 @@ Tasks are ordered by risk and prerequisites. Database work that could affect exi
 | FUND-01 | Review externally received pool funding | Provide traceable pool funding without implying bank integration | Pool funding component, models, migrations, tests | Checkers request with a unique external reference; different administrators decide; approved funds and movement are committed atomically | DB-02 | HIGH | Large | Implemented and tested on SQLite; external reconciliation and MySQL verification outstanding |
 | ATT-01 | Add private request attachments | Support evidence during review | Forms, attachment controller, migrations, storage, tests | Optional PDF/image uploads are limited, stored privately, and viewable only by authorized users | WALLET-01, FUND-01 | HIGH | Medium | Implemented and tested on SQLite; migration rollout outstanding |
 | UI-01 | Modernize the responsive interface | Make internal workflows clearer and usable across screen sizes | Blade layouts, shared components, dashboards, review views, styles, feature tests | Public, authentication, profile, maker and reviewer screens share a responsive design; navigation, request feedback, filters and review actions remain usable | WALLET-01, FUND-01, ATT-01 | MEDIUM | Large | Complete; targeted tests and build pass, representative isolated browser checks completed |
+| SAAS-01 | Add isolated company workspaces | Allow organisations to use the workflow without sharing financial data | Registration, users, wallets, funding, reviews, attachments, policies, migrations, tests | Company signup creates an admin and pool; admins invite makers/checkers, checkers invite makers; cross-company data and actions are denied | WALLET-01, FUND-01, ATT-01 | CRITICAL | Large | Implemented and tested with SQLite; MySQL and deployment verification outstanding |
 
 ## Sequencing notes
 
-- The confirmed disposable local MySQL database was rebuilt with `migrate:fresh` on 2026-11-30. Do not use this reset command against persistent or shared data; future schema updates should use incremental migrations.
+- The confirmed disposable local MySQL database was rebuilt with `migrate:fresh` on 2026-11-30. The later company changes assume a fresh development database and modify earlier migrations; they are not an upgrade path for that database. Never reset a database without explicit approval.
 - `TX-01`, `SEC-02`, and the SQLite migration path were tested using the isolated PHPUnit database.
 - `SEC-02` was completed ahead of `TX-01` because its validation and ownership safeguards do not require a decision about the system pool or a change to the connected database.
-- The dedicated system pool and zero-balance provisioning are in the seeded schema. New pool-funding and wallet-adjustment migrations have not been applied to the connected database; external receipt verification remains an operational responsibility.
-- Do not add a payment-provider integration or multi-tenant infrastructure before the core accounting invariants are dependable.
+- Each company now receives a zero-balance pool at registration. External receipt verification remains an operational responsibility.
+- Do not add a payment-provider integration before the core accounting invariants are dependable.
 

@@ -26,6 +26,8 @@ class PerformPostTransactionUpdatedTasks
                 ->lockForUpdate()
                 ->findOrFail($event->transaction->id);
 
+            abort_unless($event->actor->can('update', $transaction), 403);
+
             if (! $transaction->isPending()) {
                 throw ValidationException::withMessages([
                     'transaction' => 'This transaction is no longer pending.',
@@ -74,9 +76,11 @@ class PerformPostTransactionUpdatedTasks
 
         $userWallet = Wallet::query()
             ->where('user_id', $transaction->user_id)
+            ->where('company_id', $transaction->user->company_id)
             ->lockForUpdate()
             ->first();
         $systemWallet = Wallet::query()
+            ->where('company_id', $transaction->user->company_id)
             ->where('system_key', Wallet::SYSTEM_POOL_KEY)
             ->lockForUpdate()
             ->first();

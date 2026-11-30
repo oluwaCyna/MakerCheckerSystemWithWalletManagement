@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
-        <p class="eyebrow">{{ __('Review workspace') }}</p>
-        <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900">{{ __('Admin Dashboard') }}</h1>
+        <p class="eyebrow break-words">{{ Auth::user()->company->name }}</p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900">{{ __('Review Dashboard') }}</h1>
         <p class="mt-1 text-sm text-slate-500">{{ __('Review requests and keep your operations moving.') }}</p>
     </x-slot>
 
@@ -25,11 +25,10 @@
             <section class="surface-card p-6 sm:p-8"><livewire:admin.pool-funding /></section>
             <section class="surface-card p-6 sm:p-8"><livewire:admin.transaction-activity /></section>
 
-            @if (Auth::user()->isAdmin())
-                <section class="surface-card p-6 sm:p-8">
+            <section class="surface-card p-6 sm:p-8">
                     <p class="eyebrow">{{ __('Team') }}</p>
-                    <h2 class="mt-2 section-title">{{ __('Create Checker') }}</h2>
-                    <p class="section-description">{{ __('Invite a reviewer to help manage requests.') }}</p>
+                    <h2 class="mt-2 section-title">{{ __('Create team member') }}</h2>
+                    <p class="section-description">{{ __('Send a password setup link to a new team member.') }}</p>
                     <form method="POST" action="{{ route('admin.users.create') }}" class="mt-6 grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-5">
                         @csrf
                         <div class="lg:col-span-2">
@@ -42,11 +41,22 @@
                             <x-text-input id="email" class="mt-2 block w-full" type="email" name="email" :value="old('email')" required autocomplete="email" />
                             <x-input-error :messages="$errors->get('email')" class="mt-2" />
                         </div>
-                        <div><x-primary-button>{{ __('Create Checker') }}</x-primary-button></div>
+                        <div class="lg:col-span-2">
+                            <x-input-label for="role" :value="__('Role')" />
+                            <select id="role" name="role" class="mt-2 block w-full rounded-xl border-slate-200" required>
+                                <option value="maker" @selected(old('role') === 'maker')>{{ __('Maker') }}</option>
+                                @if (Auth::user()->isAdmin())
+                                    <option value="checker" @selected(old('role') === 'checker')>{{ __('Checker') }}</option>
+                                @endif
+                            </select>
+                            <x-input-error :messages="$errors->get('role')" class="mt-2" />
+                        </div>
+                        <div><x-primary-button>{{ __('Create team member') }}</x-primary-button></div>
                     </form>
-                    <livewire:admin.user-list />
-                </section>
-            @endif
+                    @if (Auth::user()->isAdmin())
+                        <livewire:admin.user-list />
+                    @endif
+            </section>
         </div>
     </div>
 </x-app-layout>

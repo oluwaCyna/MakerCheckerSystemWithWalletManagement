@@ -31,11 +31,12 @@ class TransactionTest extends TestCase
             'description' => 'Test transaction',
         ]));
 
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->admin()->create(['company_id' => $maker->company_id]);
+        $this->seed(\Database\Seeders\SystemWalletSeeder::class);
         $this->actingAs($admin);
 
         $response = $this->get(route('admin.dashboard'));
 
-        $response->assertSee(['Transaction History', 'approve', 'reject', 'Wallet credit', 'test transaction', '1,000.00']);
+        $response->assertOk()->assertSee(['Transaction History', 'Approve', 'Reject', 'Wallet credit', 'test transaction', '1,000.00']);
     }
 }

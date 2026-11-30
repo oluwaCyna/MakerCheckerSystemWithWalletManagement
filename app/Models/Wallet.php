@@ -19,6 +19,7 @@ class Wallet extends Model
         'user_id',
         'balance',
         'system_key',
+        'company_id',
     ];
 
     public function user(): BelongsTo

@@ -6,6 +6,8 @@ Ensure the testing environment has an application encryption key configured. Do 
 
 The feature suite covers wallet credit/debit approvals, pool-funding roles and decisions, movement records, replay protection, validation, insufficient funds, and SQLite migration preservation. SQLite tests do not establish MySQL concurrency behavior or verify external payments.
 
+Company tests cover company registration, team invitation permissions, company-scoped balances and references, and cross-company access to reviews and attachments. They run in SQLite and do not replace production security or MySQL concurrency testing.
+
 Attachment tests cover uploads, file limits, private viewing, and unauthorized access using fake local storage.
 
 Run the test suite with:

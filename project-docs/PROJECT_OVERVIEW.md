@@ -8,17 +8,18 @@ The workflow is for internal wallet adjustments, not consumer deposits or servic
 
 ## Intended audience and real-world use
 
-The current workflow fits a small organisation that needs a second person to review internal disbursement or wallet adjustments before execution. Potential users include operations teams, finance teams, and small service providers.
+The workflow targets organisations that need a second person to review internal disbursement or wallet adjustments. Multiple companies can register separate workspaces.
 
 For real financial use, the application would first need reliable account provisioning, explicit wallet ownership and pool identity, atomic/idempotent balance changes, a durable transaction ledger, operational monitoring, and a verified deployment/database migration process.
 
 ## Current functionality
 
-- Public registration creates maker accounts; Breeze supplies the authentication and profile flows.
+- Public registration creates a company and its administrator; Breeze supplies authentication and profile flows. Each user belongs to one company.
 - Makers can create a wallet and submit wallet credit or debit requests, including an internal reference and reason.
 - Makers can view their own paginated transaction history.
 - Checker and administrator accounts share an administration dashboard and can review transaction activity.
-- Administrators can create checker accounts.
+- Administrators can create makers and checkers; checkers can create makers. New team members receive password setup links.
+- Each company has a separate pool, team, requests, funding, activity and attachments.
 - Checkers record funding already received externally; administrators independently review it. The application does not transfer or verify external funds.
 - Wallet adjustment and pool funding requests can include one optional private PDF or image attachment for review.
 - Approved adjustments record two wallet movements; approved pool funding records a pool credit.
@@ -41,11 +42,11 @@ Versions above were reported by the local Laravel application tooling during thi
 - Eloquent models represent users, wallets, transactions, and transaction activity.
 - Blade dashboards and Livewire components display and operate the maker and checker workflows.
 - An application event listener handles post-transaction side effects, including balance updates, activity records, and notifications.
-- Migrations and seeders define the intended schema and a default administrator account.
+- Migrations define the intended schema; company registration provisions the initial administrator and pool.
 
 ## Current limitations
 
-- The new adjustment and pool-funding migrations have not been applied to the connected database or verified on MySQL.
+- The new company schema assumes an empty database. Existing installations need a separately designed data migration; MySQL deployment and concurrency are unverified.
 - Newly provisioned privileged accounts receive a password setup link; administrator records created by the old seeder must still be reset before deployment.
 - Wallet movements are not an immutable, complete double-entry accounting ledger. Existing transactions do not gain historical movements.
 - External receipt verification, reconciliation, monitoring, notification delivery, and concurrent MySQL behavior require operational validation.

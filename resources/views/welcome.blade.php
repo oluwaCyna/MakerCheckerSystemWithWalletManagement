@@ -36,7 +36,7 @@
                         @auth
                             <a href="{{ Auth::user()->isChecker() ? route('admin.dashboard') : route('user.dashboard') }}" class="inline-flex rounded-xl bg-teal-700 px-6 py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-800">Open workspace <span class="ml-3" aria-hidden="true">&rarr;</span></a>
                         @else
-                            <a href="{{ route('register') }}" class="inline-flex rounded-xl bg-teal-700 px-6 py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-800">Create an account <span class="ml-3" aria-hidden="true">&rarr;</span></a>
+                            <a href="{{ route('register') }}" class="inline-flex rounded-xl bg-teal-700 px-6 py-3.5 text-sm font-semibold text-white shadow-sm hover:bg-teal-800">Create a company workspace <span class="ml-3" aria-hidden="true">&rarr;</span></a>
                             <a href="{{ route('login') }}" class="text-sm font-semibold text-slate-700 hover:text-teal-700">Already have an account? Log in</a>
                         @endauth
                     </div>

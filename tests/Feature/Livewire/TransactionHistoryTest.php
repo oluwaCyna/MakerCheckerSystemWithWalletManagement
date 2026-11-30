@@ -19,17 +19,17 @@ class TransactionHistoryTest extends TestCase
     /** @test */
     public function renders_successfully()
     {
-        Livewire::test(TransactionHistory::class)
+        Livewire::actingAs(User::factory()->checker()->create())->test(TransactionHistory::class)
             ->assertStatus(200);
     }
 
     public function test_maker_not_authurize_to__approve_or_reject_a_transaction()
     {
         $maker = User::factory()->maker()->create();
-        $checker = User::factory()->checker()->create();
-        $admin = User::factory()->admin()->create();
+        $checker = User::factory()->checker()->create(['company_id' => $maker->company_id]);
+        $admin = User::factory()->admin()->create(['company_id' => $maker->company_id]);
 
-        $wallet = Wallet::create(['user_id' => $maker->id]);
+        $wallet = Wallet::create(['company_id' => $maker->company_id, 'user_id' => $maker->id]);
         $transaction = Transaction::create([
             'user_id' => $maker->id,
             'type' => 'wallet_credit',
@@ -37,22 +37,17 @@ class TransactionHistoryTest extends TestCase
             'description' => 'Test transaction',
         ]);
 
-        Livewire::actingAs($maker)
-            ->test(TransactionHistory::class)
-            ->set('id', $transaction->id)
-            ->set('action', 'approve')
-            ->call('confirmUserAction')
-            ->assertHasNoErrors()
-            ->assertForbidden();
+        $this->assertFalse($maker->can('update', $transaction));
+        Livewire::actingAs($maker)->test(TransactionHistory::class)->assertForbidden();
     }
 
     public function test_checker_and_admin_can__approve_or_reject_a_transaction()
     {
         $maker = User::factory()->maker()->create();
-        $checker = User::factory()->checker()->create();
-        $admin = User::factory()->admin()->create();
+        $checker = User::factory()->checker()->create(['company_id' => $maker->company_id]);
+        $admin = User::factory()->admin()->create(['company_id' => $maker->company_id]);
 
-        $wallet = Wallet::create(['user_id' => $maker->id]);
+        $wallet = Wallet::create(['company_id' => $maker->company_id, 'user_id' => $maker->id]);
         $this->seed(SystemWalletSeeder::class);
         $systemWallet = Wallet::query()
             ->where('system_key', Wallet::SYSTEM_POOL_KEY)
@@ -110,9 +105,9 @@ class TransactionHistoryTest extends TestCase
     public function test_a_transaction_cannot_be_approved_more_than_once()
     {
         $maker = User::factory()->maker()->create();
-        $checker = User::factory()->checker()->create();
+        $checker = User::factory()->checker()->create(['company_id' => $maker->company_id]);
         $wallet = Wallet::create([
-            'user_id' => $maker->id,
+            'company_id' => $maker->company_id, 'user_id' => $maker->id,
             'balance' => '0.00',
         ]);
         $this->seed(SystemWalletSeeder::class);
@@ -152,9 +147,9 @@ class TransactionHistoryTest extends TestCase
     public function test_approved_data_transaction_debits_the_user_and_credits_the_system_pool()
     {
         $maker = User::factory()->maker()->create();
-        $checker = User::factory()->checker()->create();
+        $checker = User::factory()->checker()->create(['company_id' => $maker->company_id]);
         $wallet = Wallet::create([
-            'user_id' => $maker->id,
+            'company_id' => $maker->company_id, 'user_id' => $maker->id,
             'balance' => '500.00',
         ]);
         $this->seed(SystemWalletSeeder::class);
@@ -188,7 +183,7 @@ class TransactionHistoryTest extends TestCase
     public function test_legacy_requests_cannot_be_approved_but_can_be_rejected(): void
     {
         $maker = User::factory()->maker()->create();
-        $checker = User::factory()->checker()->create();
+        $checker = User::factory()->checker()->create(['company_id' => $maker->company_id]);
         $transaction = Transaction::create([
             'user_id' => $maker->id, 'type' => 'deposit', 'amount' => 10, 'description' => 'Legacy request',
         ]);
@@ -221,8 +216,8 @@ class TransactionHistoryTest extends TestCase
     public function test_wallet_credit_transfers_fractional_amounts_exactly(): void
     {
         $maker = User::factory()->maker()->create();
-        $checker = User::factory()->checker()->create();
-        $wallet = Wallet::create(['user_id' => $maker->id, 'balance' => '0.10']);
+        $checker = User::factory()->checker()->create(['company_id' => $maker->company_id]);
+        $wallet = Wallet::create(['company_id' => $maker->company_id, 'user_id' => $maker->id, 'balance' => '0.10']);
         $this->seed(SystemWalletSeeder::class);
         $pool = Wallet::where('system_key', Wallet::SYSTEM_POOL_KEY)->firstOrFail();
         $pool->update(['balance' => '0.20']);
@@ -242,7 +237,7 @@ class TransactionHistoryTest extends TestCase
     public function test_notification_failure_does_not_make_a_saved_decision_look_unsuccessful(): void
     {
         $maker = User::factory()->maker()->create();
-        $checker = User::factory()->checker()->create();
+        $checker = User::factory()->checker()->create(['company_id' => $maker->company_id]);
         $transaction = Transaction::create([
             'user_id' => $maker->id, 'type' => 'wallet_credit', 'amount' => 1, 'description' => 'Adjustment',
         ]);
@@ -261,9 +256,9 @@ class TransactionHistoryTest extends TestCase
     public function test_deposit_approval_fails_when_the_system_pool_has_insufficient_funds()
     {
         $maker = User::factory()->maker()->create();
-        $checker = User::factory()->checker()->create();
+        $checker = User::factory()->checker()->create(['company_id' => $maker->company_id]);
         $wallet = Wallet::create([
-            'user_id' => $maker->id,
+            'company_id' => $maker->company_id, 'user_id' => $maker->id,
             'balance' => '0.00',
         ]);
         $this->seed(SystemWalletSeeder::class);
@@ -298,9 +293,9 @@ class TransactionHistoryTest extends TestCase
     public function test_deposit_approval_fails_when_the_user_wallet_would_exceed_its_limit()
     {
         $maker = User::factory()->maker()->create();
-        $checker = User::factory()->checker()->create();
+        $checker = User::factory()->checker()->create(['company_id' => $maker->company_id]);
         $wallet = Wallet::create([
-            'user_id' => $maker->id,
+            'company_id' => $maker->company_id, 'user_id' => $maker->id,
             'balance' => '99999999.99',
         ]);
         $this->seed(SystemWalletSeeder::class);
@@ -333,9 +328,9 @@ class TransactionHistoryTest extends TestCase
     public function test_data_approval_fails_when_the_user_has_insufficient_funds()
     {
         $maker = User::factory()->maker()->create();
-        $checker = User::factory()->checker()->create();
+        $checker = User::factory()->checker()->create(['company_id' => $maker->company_id]);
         $wallet = Wallet::create([
-            'user_id' => $maker->id,
+            'company_id' => $maker->company_id, 'user_id' => $maker->id,
             'balance' => '50.00',
         ]);
         $this->seed(SystemWalletSeeder::class);

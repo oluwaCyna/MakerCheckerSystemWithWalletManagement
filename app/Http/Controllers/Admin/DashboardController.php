@@ -14,8 +14,9 @@ class DashboardController extends Controller
      */
     public function index(): View
     {
-        $total_users = User::maker()->get()->count();
-        $total_transactions = Transaction::all()->count();
+        $companyId = auth()->user()->company_id;
+        $total_users = User::where('company_id', $companyId)->count();
+        $total_transactions = Transaction::whereHas('user', fn ($query) => $query->where('company_id', $companyId))->count();
 
         return view('admin-dashboard', compact('total_users', 'total_transactions'));
     }

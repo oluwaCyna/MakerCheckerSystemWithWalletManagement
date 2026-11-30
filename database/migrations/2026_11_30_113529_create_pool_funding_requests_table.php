@@ -13,10 +13,12 @@ return new class extends Migration
     {
         Schema::create('pool_funding_requests', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('company_id')->constrained()->restrictOnDelete();
             $table->foreignId('requested_by')->constrained('users')->restrictOnDelete();
             $table->foreignId('decided_by')->nullable()->constrained('users')->restrictOnDelete();
             $table->decimal('amount', 10, 2);
-            $table->string('reference', 100)->unique();
+            $table->string('reference', 100);
+            $table->unique(['company_id', 'reference']);
             $table->text('description');
             $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending');
             $table->timestamp('decided_at')->nullable();

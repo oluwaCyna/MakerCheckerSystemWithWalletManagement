@@ -24,11 +24,12 @@ class UserListTest extends TestCase
     public function test_admin_can_see_create_user_form(): void
     {
         $admin = User::factory()->admin()->create();
+        $this->seed(\Database\Seeders\SystemWalletSeeder::class);
         $this->actingAs($admin);
 
         $response = $this->get(route('admin.dashboard'));
 
-        $response->assertSee(['Create Checker', 'Email']);
+        $response->assertOk()->assertSee(['Create team member', 'Email', 'Checker']);
     }
 
     public function test_admin_can_create_checker_account(): void
@@ -41,6 +42,7 @@ class UserListTest extends TestCase
         $response = $this->post(route('admin.users.create'), [
             'email' => 'testq@example.com',
             'name' => 'Checker',
+            'role' => 'checker',
         ]);
 
         $user = User::where('email', 'testq@example.com')->first();
@@ -94,11 +96,12 @@ class UserListTest extends TestCase
     {
         $maker = User::factory()->maker()->create();
 
-        $admin = User::factory()->admin()->create();
+        $admin = User::factory()->admin()->create(['company_id' => $maker->company_id]);
+        $this->seed(\Database\Seeders\SystemWalletSeeder::class);
         $this->actingAs($admin);
 
         $response = $this->get(route('admin.dashboard'));
 
-        $response->assertSee(['User List', 'Make checker', strtolower($maker->email), ucwords($maker->name)]);
+        $response->assertOk()->assertSee(['User List', 'Make checker', strtolower($maker->email), ucwords($maker->name)]);
     }
 }

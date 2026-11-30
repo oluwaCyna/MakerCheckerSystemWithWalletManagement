@@ -9,6 +9,7 @@ use App\Models\WalletMovement;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -33,7 +34,7 @@ class PoolFunding extends Component
 
         $validated = $this->validate([
             'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2', 'max:99999999.99'],
-            'reference' => ['required', 'string', 'max:100', 'unique:pool_funding_requests,reference'],
+            'reference' => ['required', 'string', 'max:100', Rule::unique('pool_funding_requests')->where('company_id', auth()->user()->company_id)],
             'description' => ['required', 'string', 'max:2000'],
             'attachment' => RequestAttachment::rules(),
         ]);
@@ -41,6 +42,7 @@ class PoolFunding extends Component
         try {
             RequestAttachment::save($this->attachment, function (?string $path) use ($validated): void {
                 PoolFundingRequest::create([
+                    'company_id' => auth()->user()->company_id,
                     'amount' => $validated['amount'],
                     'reference' => $validated['reference'],
                     'description' => $validated['description'],
@@ -49,7 +51,7 @@ class PoolFunding extends Component
                 ]);
             });
         } catch (QueryException $exception) {
-            if (PoolFundingRequest::query()->where('reference', $validated['reference'])->exists()) {
+            if (PoolFundingRequest::query()->where('company_id', auth()->user()->company_id)->where('reference', $validated['reference'])->exists()) {
                 throw ValidationException::withMessages(['reference' => 'This external reference has already been used.']);
             }
 
@@ -69,7 +71,8 @@ class PoolFunding extends Component
         }
 
         DB::transaction(function () use ($id, $decision): void {
-            $request = PoolFundingRequest::query()->lockForUpdate()->findOrFail($id);
+            $request = PoolFundingRequest::query()->where('company_id', auth()->user()->company_id)->lockForUpdate()->find($id);
+            abort_unless($request, 404);
             if ($request->requested_by === auth()->id()) {
                 abort(403);
             }
@@ -78,7 +81,7 @@ class PoolFunding extends Component
             }
 
             if ($decision === 'approve') {
-                $wallet = Wallet::query()->where('system_key', Wallet::SYSTEM_POOL_KEY)->lockForUpdate()->first();
+                $wallet = Wallet::query()->where('company_id', $request->company_id)->where('system_key', Wallet::SYSTEM_POOL_KEY)->lockForUpdate()->first();
                 if (! $wallet) {
                     throw ValidationException::withMessages(['decision' => 'The system pool wallet is missing. Contact an administrator.']);
                 }
@@ -115,6 +118,7 @@ class PoolFunding extends Component
 
         return view('livewire.admin.pool-funding', [
             'fundingRequests' => PoolFundingRequest::query()
+                ->where('company_id', auth()->user()->company_id)
                 ->with(['requester', 'reviewer'])
                 ->latest('id')
                 ->paginate(20),
