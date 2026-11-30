@@ -1,6 +1,6 @@
 # Project Progress
 
-- **Current phase:** Internal wallet adjustments and approved pool funding implemented; database rollout and broader operational verification remain.
+- **Current phase:** Responsive interface modernization completed; database rollout and broader operational verification remain.
 - **Overall completion:** The original core tasks are complete; the new workflow still requires MySQL migration verification and rollout. This is not a production-readiness assessment.
 - **Completed tasks:**
   - [x] AUD-01 — complete the initial discovery and audit package.
@@ -11,6 +11,7 @@
   - [x] DB-02 — add and verify explicit system-pool identity and wallet ownership constraints.
   - [x] TEST-01 — cover approval/rejection, balance direction, duplicate decisions, and insufficient funds.
   - [x] ATT-01 — add private, access-controlled PDF/image attachments to both request workflows.
+  - [x] UI-01 — modernize public, authentication, dashboard, review, and profile screens with responsive layouts and interaction feedback.
 - **Current task status:** [ ] DOC-01 — finish README and deployment/migration guidance.
 - **Upcoming tasks:**
   - [ ] DOC-01 — finish README and deployment/migration guidance; setup and testing guides now describe the pool behavior.
@@ -20,9 +21,10 @@
   - Attachment files need private, durable storage and backups; PHP upload limits must allow the configured 5 MB maximum. The attachment migration remains unapplied to the connected database.
   - Default test execution needs an application key. Tests pass with an ephemeral key supplied only to the test process.
   - Delivery of the administrator password setup link and deployment configuration have not been verified.
+  - Browser checks covered representative maker and checker workflows, not every screen, browser, or device.
   - Any other environment retaining administrator records created by the previous seeder needs password resets before deployment.
 - **Confirmed decisions:**
   - Privileged accounts use one-time password-reset/setup links.
   - The system pool is a dedicated wallet identified by a unique `system_key`, with no user owner. It starts at zero.
   - Makers request their own wallet credits or debits; a different checker/admin approves or rejects. Checkers record external pool funding; administrators independently review it.
-- **Latest update:** Optional private attachments are implemented for wallet and pool funding requests. The full SQLite suite passes (81 tests, 337 assertions), and the frontend build passed. No new migrations have been run against the connected database.
+- **Latest update:** The responsive UI refresh is complete. Targeted dashboard, review, funding, authentication, and profile tests passed (81 tests, 342 assertions across two runs); the frontend build and Pint passed. An isolated SQLite browser preview exercised maker navigation, requests and filters, checker filtering and the insufficient-funds approval error, and a narrow profile layout. The earlier full SQLite suite passed before the UI changes (81 tests, 337 assertions). No migrations were run against the connected database.

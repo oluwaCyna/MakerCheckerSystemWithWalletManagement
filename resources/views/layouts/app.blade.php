@@ -20,13 +20,13 @@
 </head>
 
 <body class="font-sans antialiased">
-    <div class="min-h-screen bg-gray-100">
+    <div class="min-h-screen bg-slate-50">
         @include('layouts.navigation')
 
         <!-- Page Heading -->
         @if (isset($header))
-            <header class="bg-white shadow">
-                <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+            <header class="border-b border-slate-200/70 bg-white">
+                <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
                     {{ $header }}
                 </div>
             </header>
@@ -38,7 +38,7 @@
         </main>
     </div>
 
-    <div class="fixed top-2 right-2 z-20">
+    <div class="fixed right-4 top-4 z-50 w-[calc(100%-2rem)] max-w-sm">
         @if (session('success'))
             <x-alert type="success" message="{{ session('success') }}" />
         @elseif(session('error'))
