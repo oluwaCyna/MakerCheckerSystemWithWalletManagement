@@ -43,7 +43,7 @@
                 </h2>
 
                 <div class="">
-                    <form method="POST" action="{{ route('transaction.create') }}">
+                    <form method="POST" action="{{ route('transaction.create') }}" enctype="multipart/form-data">
                         @csrf
 
                         <!-- Type -->
@@ -80,6 +80,13 @@
                                 :value="old('description')" required />
 
                             <x-input-error :messages="$errors->get('description')" class="mt-2" />
+                        </div>
+
+                        <div class="mt-4">
+                            <x-input-label for="attachment" :value="__('Supporting attachment (optional)')" />
+                            <input id="attachment" name="attachment" type="file" accept=".pdf,.jpg,.jpeg,.png,.gif,.webp" class="block mt-1 w-full text-sm" />
+                            <p class="text-sm text-gray-600">{{ __('PDF or image, up to 5 MB.') }}</p>
+                            <x-input-error :messages="$errors->get('attachment')" class="mt-2" />
                         </div>
 
                         <div class="flex items-center justify-end mt-4">

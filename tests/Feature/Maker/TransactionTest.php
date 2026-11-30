@@ -2,8 +2,12 @@
 
 namespace Tests\Feature\Maker;
 
+use App\Models\Transaction;
 use App\Models\User;
+use Database\Seeders\SystemWalletSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class TransactionTest extends TestCase
@@ -101,6 +105,74 @@ class TransactionTest extends TestCase
         ])->assertSessionHasErrors(['type', 'reference']);
 
         $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_maker_can_attach_an_image_and_only_owner_or_reviewers_can_view_it(): void
+    {
+        Storage::fake('local');
+        $this->seed(SystemWalletSeeder::class);
+        $maker = User::factory()->maker()->create();
+        $maker->createWallet();
+        $other = User::factory()->maker()->create();
+        $checker = User::factory()->checker()->create();
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($maker)->post(route('transaction.create'), [
+            'type' => 'wallet_credit', 'reference' => 'ADJ-1', 'amount' => '1.00',
+            'description' => 'Adjustment', 'attachment' => UploadedFile::fake()->image('evidence.png'),
+        ])->assertSessionHasNoErrors();
+
+        $transaction = Transaction::firstOrFail();
+        Storage::disk('local')->assertExists($transaction->attachment_path);
+        $url = route('transactions.attachment', $transaction);
+        $this->get(route('user.dashboard'))->assertSee($url);
+        $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Content-Security-Policy', "default-src 'none'; sandbox");
+        $this->actingAs($other)->get($url)->assertForbidden();
+        $this->actingAs($checker)->get(route('admin.dashboard'))->assertSee($url);
+        $this->get($url)->assertOk();
+        $this->actingAs($admin)->get($url)->assertOk();
+        auth()->logout();
+        $this->get($url)->assertRedirect(route('login'));
+    }
+
+    public function test_invalid_or_oversized_attachments_cannot_create_a_request(): void
+    {
+        Storage::fake('local');
+        $maker = User::factory()->maker()->create();
+        $maker->createWallet();
+        $this->actingAs($maker);
+        $data = ['type' => 'wallet_credit', 'reference' => 'ADJ-2', 'amount' => '1.00', 'description' => 'Adjustment'];
+
+        foreach ([
+            UploadedFile::fake()->createWithContent('fake.pdf', '<script>alert(1)</script>')->mimeType('text/html'),
+            UploadedFile::fake()->image('large.png')->size(5121),
+        ] as $file) {
+            $this->post(route('transaction.create'), [...$data, 'attachment' => $file])
+                ->assertSessionHasErrors('attachment');
+        }
+
+        $this->assertDatabaseCount('transactions', 0);
+        $this->assertSame([], Storage::disk('local')->allFiles('request-attachments'));
+    }
+
+    public function test_failed_request_creation_removes_the_uploaded_attachment(): void
+    {
+        Storage::fake('local');
+        $maker = User::factory()->maker()->create();
+        $maker->createWallet();
+        Transaction::creating(function (): void {
+            throw new \RuntimeException('Request creation failed');
+        });
+
+        $this->actingAs($maker)->post(route('transaction.create'), [
+            'type' => 'wallet_credit', 'reference' => 'ADJ-3', 'amount' => '1.00',
+            'description' => 'Adjustment', 'attachment' => UploadedFile::fake()->image('evidence.png'),
+        ])->assertServerError();
+
+        $this->assertDatabaseCount('transactions', 0);
+        $this->assertSame([], Storage::disk('local')->allFiles('request-attachments'));
     }
 
     public function test_maker_cannot_create_a_transaction_with_a_non_positive_amount(): void

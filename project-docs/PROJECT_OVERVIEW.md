@@ -20,6 +20,7 @@ For real financial use, the application would first need reliable account provis
 - Checker and administrator accounts share an administration dashboard and can review transaction activity.
 - Administrators can create checker accounts.
 - Checkers record funding already received externally; administrators independently review it. The application does not transfer or verify external funds.
+- Wallet adjustment and pool funding requests can include one optional private PDF or image attachment for review.
 - Approved adjustments record two wallet movements; approved pool funding records a pool credit.
 - Approval/rejection activity is recorded, and decision emails are sent by application notifications.
 - The application has a small `/api/user` endpoint; the main product workflows are server-rendered web pages and Livewire components.

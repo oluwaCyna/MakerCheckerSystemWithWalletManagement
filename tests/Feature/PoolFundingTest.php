@@ -9,8 +9,10 @@ use App\Models\Wallet;
 use Database\Seeders\SystemWalletSeeder;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -127,6 +129,81 @@ class PoolFundingTest extends TestCase
             ->assertHasErrors(['decision'])
             ->assertSee('The system pool wallet is missing.');
         $this->assertSame('pending', $request->fresh()->status);
+    }
+
+    public function test_checker_can_attach_a_pdf_to_funding_and_reviewers_can_view_it(): void
+    {
+        Storage::fake('local');
+        $this->seed(SystemWalletSeeder::class);
+        $checker = User::factory()->checker()->create();
+        $otherChecker = User::factory()->checker()->create();
+        $admin = User::factory()->admin()->create();
+        $maker = User::factory()->maker()->create();
+
+        Livewire::actingAs($checker)->test(PoolFunding::class)
+            ->set('amount', '25.00')->set('reference', 'RECEIPT-1')
+            ->set('description', 'External receipt')
+            ->set('attachment', UploadedFile::fake()->createWithContent('receipt.pdf', "%PDF-1.4\n%%EOF"))
+            ->call('submit')->assertHasNoErrors();
+
+        $request = PoolFundingRequest::firstOrFail();
+        Storage::disk('local')->assertExists($request->attachment_path);
+        $url = route('pool-funding.attachment', $request);
+        $this->actingAs($checker)->get(route('admin.dashboard'))->assertSee($url);
+        $response = $this->get($url)->assertOk()->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
+        $this->assertStringStartsWith('inline;', $response->headers->get('Content-Disposition'));
+        $this->assertSame("%PDF-1.4\n%%EOF", $response->streamedContent());
+        $this->actingAs($otherChecker)->get($url)->assertOk();
+        $this->actingAs($admin)->get($url)->assertOk();
+        $this->actingAs($maker)->get($url)->assertForbidden();
+        auth()->logout();
+        $this->get($url)->assertRedirect(route('login'));
+    }
+
+    public function test_funding_rejects_invalid_and_oversized_attachments(): void
+    {
+        Storage::fake('local');
+        $checker = User::factory()->checker()->create();
+
+        foreach ([
+            UploadedFile::fake()->createWithContent('fake.pdf', '<script>alert(1)</script>'),
+            UploadedFile::fake()->image('large.png')->size(5121),
+        ] as $file) {
+            Livewire::actingAs($checker)->test(PoolFunding::class)
+                ->set('amount', '1.00')->set('reference', 'RECEIPT-2')->set('description', 'External receipt')
+                ->set('attachment', $file)->call('submit')->assertHasErrors(['attachment']);
+        }
+
+        $this->assertDatabaseCount('pool_funding_requests', 0);
+        $this->assertSame([], Storage::disk('local')->allFiles('request-attachments'));
+    }
+
+    public function test_missing_attachment_returns_not_found(): void
+    {
+        Storage::fake('local');
+        $checker = User::factory()->checker()->create();
+        $request = PoolFundingRequest::create([
+            'requested_by' => $checker->id, 'amount' => '1.00', 'reference' => 'NO-FILE',
+            'description' => 'External receipt',
+        ]);
+
+        $this->actingAs($checker)->get(route('pool-funding.attachment', $request))->assertNotFound();
+    }
+
+    public function test_attachment_migration_cannot_be_rolled_back_while_a_file_is_referenced(): void
+    {
+        $checker = User::factory()->checker()->create();
+        PoolFundingRequest::create([
+            'requested_by' => $checker->id, 'amount' => '1.00', 'reference' => 'KEEP-FILE',
+            'description' => 'External receipt', 'attachment_path' => 'request-attachments/evidence.pdf',
+        ]);
+        $migration = require database_path('migrations/2026_11_30_115454_add_attachment_paths_to_requests.php');
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Cannot roll back while requests reference attachments.');
+        $migration->down();
     }
 
     public function test_transaction_type_migration_preserves_existing_transactions_and_activity_foreign_keys(): void

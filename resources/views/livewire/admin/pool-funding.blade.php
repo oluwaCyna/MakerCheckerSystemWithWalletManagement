@@ -28,7 +28,14 @@
                 <x-text-input id="funding-description" type="text" wire:model="description" class="block w-full" required />
                 <x-input-error :messages="$errors->get('description')" />
             </div>
-            <div><x-primary-button wire:loading.attr="disabled" wire:target="submit">{{ __('Submit funding request') }}</x-primary-button></div>
+            <div>
+                <x-input-label for="funding-attachment" :value="__('Supporting attachment (optional)')" />
+                <input id="funding-attachment" type="file" wire:model="attachment" accept=".pdf,.jpg,.jpeg,.png,.gif,.webp" class="block w-full text-sm" />
+                <p class="text-sm text-gray-600">{{ __('PDF or image, up to 5 MB.') }}</p>
+                <p wire:loading wire:target="attachment" class="text-sm text-gray-600">{{ __('Uploading attachment...') }}</p>
+                <x-input-error :messages="$errors->get('attachment')" />
+            </div>
+            <div><x-primary-button wire:loading.attr="disabled" wire:target="submit,attachment">{{ __('Submit funding request') }}</x-primary-button></div>
         </form>
     @endif
 
@@ -41,7 +48,12 @@
                         <td class="p-3">{{ $request->reference }}</td>
                         <td class="p-3">{{ number_format((float) $request->amount, 2) }}</td>
                         <td class="p-3">{{ $request->requester->name }}</td>
-                        <td class="p-3">{{ $request->description }}</td>
+                        <td class="p-3">
+                            {{ $request->description }}
+                            @if ($request->attachment_path)
+                                <a class="block text-indigo-700 underline" href="{{ route('pool-funding.attachment', $request) }}" target="_blank" rel="noopener">{{ __('View attachment') }}</a>
+                            @endif
+                        </td>
                         <td class="p-3">{{ ucfirst($request->status) }}</td>
                         <td class="p-3">{{ $request->reviewer?->name ?? '-' }}</td>
                         <td class="p-3">

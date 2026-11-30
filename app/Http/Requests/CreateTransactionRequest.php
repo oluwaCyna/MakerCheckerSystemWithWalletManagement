@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Http\RequestAttachment;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -19,6 +20,7 @@ class CreateTransactionRequest extends FormRequest
             'reference' => ['required', 'string', 'max:100'],
             'description' => ['required', 'string'],
             'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2', 'max:99999999.99'],
+            'attachment' => RequestAttachment::rules(),
         ];
     }
 

@@ -69,6 +69,9 @@
                                             @if ($item->reference)
                                                 <div class="text-sm text-gray-500">Reference: {{ $item->reference }}</div>
                                             @endif
+                                            @if ($item->attachment_path)
+                                                <a class="text-sm text-indigo-700 underline" href="{{ route('transactions.attachment', $item) }}" target="_blank" rel="noopener">{{ __('View attachment') }}</a>
+                                            @endif
                                         </td>
                                         <td class="px-6 py-4 text-sm text-gray-500 whitespace-nowrap">
                                             {{ $item->formatted_amount }}</td>

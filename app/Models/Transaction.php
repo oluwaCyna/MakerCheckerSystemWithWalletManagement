@@ -17,6 +17,7 @@ class Transaction extends Model
         'reference',
         'description',
         'amount',
+        'attachment_path',
     ];
 
     protected $guarded = ['status', 'decided_by', 'decided_at'];

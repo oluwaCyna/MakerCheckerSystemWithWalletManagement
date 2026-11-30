@@ -41,6 +41,8 @@ The seeder also creates the dedicated system pool wallet with a zero balance. Af
 
 Makers request wallet credits (pool to maker) or wallet debits (maker to pool) with an internal reference and reason. A different checker or administrator reviews each request. Approval fails if the source balance is insufficient. Legacy consumer requests cannot be approved and can be rejected.
 
+Either request can include one optional PDF, JPEG, PNG, GIF or WebP attachment up to 5 MB. Files are stored privately on the `local` disk and served only to authorized signed-in users; do not expose `storage/app/request-attachments` through a web server. Ensure PHP's `upload_max_filesize` and `post_max_size` allow the chosen file size, and back up the private storage directory along with the database. Attachments are supporting evidence, not proof of external payment.
+
 For an existing installation, back up and review the target database before running the new incremental migrations with `php artisan migrate`. Do not use `migrate:fresh` unless deletion of all existing data is explicitly intended.
 
 start the server

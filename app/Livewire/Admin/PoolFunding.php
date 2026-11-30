@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Http\RequestAttachment;
 use App\Models\PoolFundingRequest;
 use App\Models\Wallet;
 use App\Models\WalletMovement;
@@ -10,18 +11,21 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Livewire\WithoutUrlPagination;
 use Livewire\WithPagination;
 
 class PoolFunding extends Component
 {
-    use WithoutUrlPagination, WithPagination;
+    use WithFileUploads, WithoutUrlPagination, WithPagination;
 
     public $amount;
 
     public $reference;
 
     public $description;
+
+    public $attachment;
 
     public function submit(): void
     {
@@ -31,13 +35,19 @@ class PoolFunding extends Component
             'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2', 'max:99999999.99'],
             'reference' => ['required', 'string', 'max:100', 'unique:pool_funding_requests,reference'],
             'description' => ['required', 'string', 'max:2000'],
+            'attachment' => RequestAttachment::rules(),
         ]);
 
         try {
-            PoolFundingRequest::create([
-                ...$validated,
-                'requested_by' => auth()->id(),
-            ]);
+            RequestAttachment::save($this->attachment, function (?string $path) use ($validated): void {
+                PoolFundingRequest::create([
+                    'amount' => $validated['amount'],
+                    'reference' => $validated['reference'],
+                    'description' => $validated['description'],
+                    'requested_by' => auth()->id(),
+                    'attachment_path' => $path,
+                ]);
+            });
         } catch (QueryException $exception) {
             if (PoolFundingRequest::query()->where('reference', $validated['reference'])->exists()) {
                 throw ValidationException::withMessages(['reference' => 'This external reference has already been used.']);
@@ -46,7 +56,7 @@ class PoolFunding extends Component
             throw $exception;
         }
 
-        $this->reset('amount', 'reference', 'description');
+        $this->reset('amount', 'reference', 'description', 'attachment');
         session()->flash('pool_funding_success', 'Funding request submitted for admin review.');
     }
 

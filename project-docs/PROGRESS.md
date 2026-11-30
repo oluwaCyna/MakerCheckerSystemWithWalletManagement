@@ -10,12 +10,14 @@
   - [x] DB-01 — reset the confirmed disposable local database and apply the full migration chain.
   - [x] DB-02 — add and verify explicit system-pool identity and wallet ownership constraints.
   - [x] TEST-01 — cover approval/rejection, balance direction, duplicate decisions, and insufficient funds.
+  - [x] ATT-01 — add private, access-controlled PDF/image attachments to both request workflows.
 - **Current task status:** [ ] DOC-01 — finish README and deployment/migration guidance.
 - **Upcoming tasks:**
   - [ ] DOC-01 — finish README and deployment/migration guidance; setup and testing guides now describe the pool behavior.
 - **Outstanding issues:**
   - The new migrations have not been applied to the connected database or verified on MySQL. The existing pending legacy deposit cannot be approved by the new workflow.
   - External funding must be received and verified outside the application. Movement records are not a complete immutable accounting ledger; reconciliation and concurrent MySQL behavior remain unverified.
+  - Attachment files need private, durable storage and backups; PHP upload limits must allow the configured 5 MB maximum. The attachment migration remains unapplied to the connected database.
   - Default test execution needs an application key. Tests pass with an ephemeral key supplied only to the test process.
   - Delivery of the administrator password setup link and deployment configuration have not been verified.
   - Any other environment retaining administrator records created by the previous seeder needs password resets before deployment.
@@ -23,4 +25,4 @@
   - Privileged accounts use one-time password-reset/setup links.
   - The system pool is a dedicated wallet identified by a unique `system_key`, with no user owner. It starts at zero.
   - Makers request their own wallet credits or debits; a different checker/admin approves or rejects. Checkers record external pool funding; administrators independently review it.
-- **Latest update:** Internal wallet adjustments, independently reviewed pool funding, and wallet movement records are implemented. The full isolated SQLite suite passes (74 tests, 285 assertions); the frontend build passed. No new migrations have been run against the connected database.
+- **Latest update:** Optional private attachments are implemented for wallet and pool funding requests. The full SQLite suite passes (81 tests, 337 assertions), and the frontend build passed. No new migrations have been run against the connected database.
